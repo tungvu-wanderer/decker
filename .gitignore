@@ -12,3 +12,4 @@ case/build/
 __pycache__/
 # local ZMK builds
 zmk/build/
+.history/
