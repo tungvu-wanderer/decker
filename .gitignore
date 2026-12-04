@@ -7,7 +7,6 @@ fp-info-cache
 \#auto_saved_files#
 _autosave-*
 # build outputs
-case/build/
 .venv/
 __pycache__/
 # local ZMK builds
