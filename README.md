@@ -14,10 +14,11 @@ Status: firmware and pin plan first, to bench-test the controllers. PCB and prin
 
 | Path | What |
 |---|---|
-| `kicad-libraries/decker.pretty/` | footprints: `SW_Gateron_LP3` and `nice_nano_v2` (generated), the rest copied from xiao_256 |
-| `scripts/footprints.py` | generates the two decker footprints |
+| `kicad-libraries/decker.pretty/` | footprints: `SW_Gateron_LP3`, `nice_nano_v2` and `Hole_M2` (generated); diode, power switch and battery header copied from xiao_256 |
+| `scripts/footprints.py` | generates the decker footprints |
 | `scripts/schematic.py` | generates `kicad/decker.kicad_sch` and `kicad-libraries/decker.kicad_sym` |
 | `scripts/pcb.py` | builds `kicad/decker.kicad_pcb` from the schematic: footprints, nets, placement, outline |
+| `scripts/route.py` | routes the board: every trace at a planned position, no autorouter |
 | `kicad/` | KiCad project (design rules from xiao_256: 0.25 mm tracks, 0.2 mm clearance) |
 | `case/` | 3D-printed parts (CadQuery, `uv run python case.py` writes `case/build/`) |
 | `zmk/config/` | ZMK config: `west.yml` (ZMK v0.3), the `decker` shield and keymap |
@@ -73,6 +74,7 @@ nice!nano v2 has 2 x 13 pins: a Pro Micro's 2 x 12 plus one more row at the USB 
 | Pitch | 19.0 mm, two 5 x 4 halves |
 | Centre column | inner key centres 50.4 mm apart (adds 31.4 mm to the grid) |
 | Cover | 29.4 mm wide, 1.4 mm from the inner DSA caps |
+| M2 holes | all 12 the same `Hole_M2`: 2.2 mm plated, 3.4 mm ring (the standoff base sits on copper, bolt heads overhang onto the mask) |
 | Cover pillars | 4 M2 holes, 11.8 mm either side of the column centre, 3.2 mm from the back and front edges |
 | Stack clamps | 4 M2 holes per half, where four switches meet |
 | nice!nano | 1.5 mm in from the back edge, USB-C at the back |
@@ -82,10 +84,24 @@ nice!nano v2 has 2 x 13 pins: a Pro Micro's 2 x 12 plus one more row at the USB 
 
 The cover pillars follow the first banime40-case version: a brass M2 female-female standoff (O3.15) sits loose in a pocket in each printed pillar, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. The standoff length is the cover's inside height, set by the socket.
 
-Regenerate (the PCB step refuses to overwrite a board with tracks unless given `--force`):
+### Routing
+
+Two layers, 0.25 mm signal tracks, 0.4 mm for B+ / GND / VBAT, 0.6 / 0.3 mm vias. All parts are through-hole on the top side, so the bottom layer only carries traces.
+
+- Columns: a straight line on B.Cu through each column's pin-1 pads.
+- Rows: a straight line on F.Cu through each row's diode cathodes, plus an F.Cu link from each switch's pin 2 to its diode's anode.
+- Columns to the nano: a via drops each column onto an F.Cu lane in the gap between two switch rows, and the lane runs into a corridor beside the nano. Columns 0-2 and 8-9 use the gap below row 0, columns 3-7 the gap below row 1, ordered so nothing crosses.
+- Rows to the nano: the left half's rows switch to B.Cu at the inner diode and climb the left corridor to the left pins; the right half's rows climb the right corridor on B.Cu and cross under the nano between its pins into the same left pins.
+- Power: B+ and GND run on F.Cu under the nano and the battery; VBAT is a short B.Cu link from the battery header to the switch.
+
+Routing under the battery is fine: the traces are under solder mask and the pouch is insulated.
+
+### Regenerate
 
     python3 scripts/schematic.py
-    /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 scripts/pcb.py
+    KPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
+    $KPY scripts/pcb.py      # placement; refuses to overwrite a board that has tracks unless given --force
+    $KPY scripts/route.py    # replaces every track and via on the board
 
 ## Footprints
 

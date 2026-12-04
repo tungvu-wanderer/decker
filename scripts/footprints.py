@@ -33,6 +33,11 @@ NN_LEFT = ["B-", "D1", "D0", "GND", "GND", "D2", "D3", "D4", "D5", "D6", "D7", "
 NN_RIGHT = ["B+", "RAW", "GND", "RST", "VCC", "D21", "D20", "D19", "D18", "D15", "D14", "D16", "D10"]
 
 
+# --- M2 holes (stack clamps and cover pillars)
+M2_DRILL = 2.2
+M2_RING = 3.4
+
+
 def line(x0, y0, x1, y1, layer, w=0.12):
     return (f'  (fp_line (start {x0:g} {y0:g}) (end {x1:g} {y1:g}) '
             f'(stroke (width {w:g}) (type solid)) (layer "{layer}"))')
@@ -61,9 +66,9 @@ def tht(num, x, y, pad, drill, shape="circle"):
             f'(drill {drill:g}) (layers "*.Cu" "*.Mask"))')
 
 
-def footprint(name, descr, body):
+def footprint(name, descr, body, attr="through_hole"):
     return (f'(footprint "{name}" (version 20221018) (generator "decker-footprints.py")\n'
-            f'  (layer "F.Cu")\n  (descr "{descr}")\n  (attr through_hole)\n'
+            f'  (layer "F.Cu")\n  (descr "{descr}")\n  (attr {attr})\n'
             + "\n".join(body) + "\n)\n")
 
 
@@ -109,7 +114,22 @@ def nice_nano():
                      "nice!nano v2, 2 x 13 on sockets, component side up, USB at -y", body)
 
 
+def m2_hole():
+    """Plated M2 clearance hole with a slim ring, for every M2 hole on the board: the stack clamps
+    and the cover pillars. The ring matches the standoff's O3.15 base, which sits on copper; bolt
+    heads (O3.7-4.15) overhang it slightly onto the solder mask."""
+    body = [
+        text("reference", "REF**", 0, 3.0, "F.Fab"),
+        text("value", "Hole_M2", 0, 4.4, "F.Fab"),
+        f'  (fp_circle (center 0 0) (end {M2_RING / 2 + 0.25:g} 0) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))',
+        tht("1", 0, 0, M2_RING, M2_DRILL),
+    ]
+    return footprint("Hole_M2", "M2 clearance hole, plated, O3.4 ring", body,
+                     attr="board_only exclude_from_pos_files exclude_from_bom")
+
+
 if __name__ == "__main__":
-    for name, fp in [("SW_Gateron_LP3", switch()), ("nice_nano_v2", nice_nano())]:
+    for name, fp in [("SW_Gateron_LP3", switch()), ("nice_nano_v2", nice_nano()),
+                     ("Hole_M2", m2_hole())]:
         (OUT / f"{name}.kicad_mod").write_text(fp)
         print("wrote", name)

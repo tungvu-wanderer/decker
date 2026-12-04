@@ -91,15 +91,16 @@ def diode_x(col):
 
 
 def mount_holes():
-    """Stack clamps where four switches meet (4 per half), and the 4 cover pillars."""
+    """(x, y, footprint): stack clamps where four switches meet (4 per half), and the 4 cover
+    pillars. All use the same plated hole with a slim ring."""
     pts = []
     for cols in ((0, 1), (3, 4), (5, 6), (8, 9)):
         x = (key_x(cols[0]) + key_x(cols[1])) / 2
         for rows in ((0, 1), (2, 3)):
-            pts.append((x, (key_y(rows[0]) + key_y(rows[1])) / 2))
+            pts.append((x, (key_y(rows[0]) + key_y(rows[1])) / 2, "Hole_M2"))
     cx = column_centre()
     for y in (SCREW_Y_BACK, SCREW_Y_FRONT):
-        pts += [(cx - SCREW_X, y), (cx + SCREW_X, y)]
+        pts += [(cx - SCREW_X, y, "Hole_M2"), (cx + SCREW_X, y, "Hole_M2")]
     return pts
 
 
@@ -204,11 +205,11 @@ def build():
             if net in nets:
                 pad.SetNet(nets[net])
 
-    for i, (x, y) in enumerate(mount_holes(), 1):
-        fp = pcbnew.FootprintLoad(FP_LIB, "Mount_M2")
+    for i, (x, y, name) in enumerate(mount_holes(), 1):
+        fp = pcbnew.FootprintLoad(FP_LIB, name)
         fp.SetReference(f"H{i}")
         fp.SetValue("M2")
-        fp.SetFPID(pcbnew.LIB_ID("decker", "Mount_M2"))
+        fp.SetFPID(pcbnew.LIB_ID("decker", name))
         fp.SetAttributes(pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
         board.Add(fp)
         place(fp, x, y)
