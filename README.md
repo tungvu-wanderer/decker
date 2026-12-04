@@ -14,6 +14,9 @@ Status: firmware and pin plan first, to bench-test the controllers. PCB and prin
 
 | Path | What |
 |---|---|
+| `kicad-libraries/decker.pretty/` | footprints: `SW_Gateron_LP3` and `nice_nano_v2` (generated), the rest copied from xiao_256 |
+| `scripts/footprints.py` | generates the two decker footprints |
+| `case/` | 3D-printed parts (CadQuery, `uv run python case.py` writes `case/build/`) |
 | `zmk/config/` | ZMK config: `west.yml` (ZMK v0.3), the `decker` shield and keymap |
 | `zmk/build.sh` | firmware build, shared by CI and local builds |
 | `.github/workflows/build.yml` | builds the firmware on push; the `.uf2` is in the run's `firmware` artifact |
@@ -58,6 +61,30 @@ nice!nano v2 has 2 x 13 pins: a Pro Micro's 2 x 12 plus one more row at the USB 
 - Battery: battery + → power switch → B+, battery − → B−.
 - Pin map source: ZMK v0.3 `app/boards/arm/nice_nano/arduino_pro_micro_pins.dtsi`.
 - Pins may still be swapped while routing the PCB; `zmk/config/boards/shields/decker/decker.overlay` follows the final routing.
+
+## Footprints
+
+`SW_Gateron_LP3`: Gateron low profile 3.0, 5-pin. Same pins and side pegs as an MX switch, but the centre post is larger, so the stock MX footprint does not fit.
+
+| Measured | Value |
+|---|---|
+| Centre post | O4.6 mm, 4.0 mm below the housing |
+| Housing on the PCB | 14 x 14 mm |
+| Side pegs | yes, MX position |
+
+| Hole | Position (mm) | Drill (mm) |
+|---|---|---|
+| Centre post | 0, 0 | 5.0 (post + 0.2 per side) |
+| Side pegs | ±5.08, 0 | 1.75 |
+| Pin 1 / pin 2 | -3.81, -2.54 / 2.54, -5.08 | 1.5 |
+
+The centre post sticks out 4.0 mm, more than two stacked 1.6 mm PCBs (3.2 mm), so it pokes 0.8 mm out of the bottom PCB unless there is a spacer between the boards.
+
+`nice_nano_v2`: 2 x 13 pins on 15.24 mm rows, component side up, USB toward the back edge. Pads 1-13 run down the left column, 14-26 up the right.
+
+## Switch-fit coupon
+
+`case/build/coupon_switch.stl`: a 1.6 mm plate with a 2 x 2 grid of `SW_Gateron_LP3` holes at 19.0 mm pitch, read straight from the footprint file. The column engraved `0` has the holes at PCB size; the one engraved `+0.3` has every hole 0.3 mm larger, because printed holes come out undersized. Pass: the switches seat flat on the plate with the pins and pegs through, and keycaps on neighbouring switches clear each other.
 
 ## Bench test (bare nice!nano)
 
