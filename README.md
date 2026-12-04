@@ -16,6 +16,9 @@ Status: firmware and pin plan first, to bench-test the controllers. PCB and prin
 |---|---|
 | `kicad-libraries/decker.pretty/` | footprints: `SW_Gateron_LP3` and `nice_nano_v2` (generated), the rest copied from xiao_256 |
 | `scripts/footprints.py` | generates the two decker footprints |
+| `scripts/schematic.py` | generates `kicad/decker.kicad_sch` and `kicad-libraries/decker.kicad_sym` |
+| `scripts/pcb.py` | builds `kicad/decker.kicad_pcb` from the schematic: footprints, nets, placement, outline |
+| `kicad/` | KiCad project (design rules from xiao_256: 0.25 mm tracks, 0.2 mm clearance) |
 | `case/` | 3D-printed parts (CadQuery, `uv run python case.py` writes `case/build/`) |
 | `zmk/config/` | ZMK config: `west.yml` (ZMK v0.3), the `decker` shield and keymap |
 | `zmk/build.sh` | firmware build, shared by CI and local builds |
@@ -62,6 +65,28 @@ nice!nano v2 has 2 x 13 pins: a Pro Micro's 2 x 12 plus one more row at the USB 
 - Pin map source: ZMK v0.3 `app/boards/arm/nice_nano/arduino_pro_micro_pins.dtsi`.
 - Pins may still be swapped while routing the PCB; `zmk/config/boards/shields/decker/decker.overlay` follows the final routing.
 
+## PCB
+
+| Value | Result |
+|---|---|
+| Board | 221.4 x 76 mm, 1.6 mm corner radius |
+| Pitch | 19.0 mm, two 5 x 4 halves |
+| Centre column | inner key centres 50.4 mm apart (adds 31.4 mm to the grid) |
+| Cover | 29.4 mm wide, 1.4 mm from the inner DSA caps |
+| Cover pillars | 4 M2 holes, 11.8 mm either side of the column centre, 3.2 mm from the back and front edges |
+| Stack clamps | 4 M2 holes per half, where four switches meet |
+| nice!nano | 1.5 mm in from the back edge, USB-C at the back |
+| Battery bay | 18 x 31.8 mm, between the nano and the power switch |
+| Power switch | SK12D07VG4 at the front edge, slider tip flush with the board edge so nothing catches in a bag (tip taken as 6.2 mm from the pad row: on xiao_256 the pads sit 5.0 mm from the edge and the slider sticks out about 1 mm); battery header beside it |
+| Diodes | upright beside each switch on the column side, cathode toward the front: 9.5 mm from the key centre, 9.0 mm for the two inner columns |
+
+The cover pillars follow the first banime40-case version: a brass M2 female-female standoff (O3.15) sits loose in a pocket in each printed pillar, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. The standoff length is the cover's inside height, set by the socket.
+
+Regenerate (the PCB step refuses to overwrite a board with tracks unless given `--force`):
+
+    python3 scripts/schematic.py
+    /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 scripts/pcb.py
+
 ## Footprints
 
 `SW_Gateron_LP3`: Gateron low profile 3.0, 5-pin. Same pins and side pegs as an MX switch, but the centre post is larger, so the stock MX footprint does not fit.
@@ -85,6 +110,8 @@ The centre post sticks out 4.0 mm, more than two stacked 1.6 mm PCBs (3.2 mm), s
 ## Switch-fit coupon
 
 `case/build/coupon_switch.stl`: a 1.6 mm plate with a 2 x 2 grid of `SW_Gateron_LP3` holes at 19.0 mm pitch, read straight from the footprint file. The column engraved `0` has the holes at PCB size; the one engraved `+0.3` has every hole 0.3 mm larger, because printed holes come out undersized. Pass: the switches seat flat on the plate with the pins and pegs through, and keycaps on neighbouring switches clear each other.
+
+Result: positions confirmed. The switches seat only in the `+0.3` column, and snugly, so this printer makes holes about 0.3 mm small (elephant foot). The PCB keeps the nominal sizes, since drilled holes are accurate to about 0.1 mm. The positions also match a Gateron LP 3.0 test on a Horizon PCB with the stock MX footprint, where only the centre hole was too small.
 
 ## Bench test (bare nice!nano)
 
