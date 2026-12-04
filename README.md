@@ -103,6 +103,53 @@ Routing under the battery is fine: the traces are under solder mask and the pouc
     $KPY scripts/pcb.py      # placement; refuses to overwrite a board that has tracks unless given --force
     $KPY scripts/route.py    # replaces every track and via on the board
 
+## Printed parts
+
+`cd case && uv run python case.py` writes `case/build/`. Positions (board size, nano, power switch, the cover pillar holes) are read from `kicad/decker.kicad_pcb`, so the parts follow the PCB.
+
+| File | What |
+|---|---|
+| `cover.stl` | controller and battery cover, printed roof-down |
+| `foot_bars.stl` | the two MacBook foot bars, printed glue-face-down, feet up |
+| `coupon_switch.stl` | switch-fit coupon |
+| `decker.step` | cover, standoffs and foot bars around the PCB stack, for viewing |
+
+### Cover
+
+| Value | Result |
+|---|---|
+| Outline | 29.4 x 76 mm, the full length of the centre column, 1.2 mm walls, 2.0 mm roof |
+| Inside height | 9.8 mm, set by the standoff (`STANDOFF_L` = 10 mm) |
+| Pillars | 4, on the `Hole_M2` positions, solid out to their corners of the cover and rounded on the inside (0.8 mm of plastic toward the nano): O3.4 mm pocket open at the bottom, 9.8 mm deep; O2.5 mm bolt hole through the roof |
+| Back wall | 13 mm wide opening, full inside height, for the USB-C plug at any socket height |
+| Front wall | 10 x 6 mm notch around the power switch slider |
+| Top | about 11.8 mm above the PCB, roughly level with the DSA caps |
+
+The pillars follow the first banime40-case version: a brass M2 female-female standoff (O3.15, 10 mm) sits loose in each pocket, standing on the main PCB. The pocket is 0.2 mm shorter than the standoff, so the standoff carries the clamp and the walls float 0.2 mm above the PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the roof clamps the cover. Bolt heads sit proud. The script checks that the cover clears the nano, the battery bay, the power switch and the battery header.
+
+Open: `NANO_TOP` in `case.py`. Set it to the measured height of the nano's top above the PCB on its socket to add a rib that presses the nano into the socket; until then the roof is flat at 9.8 mm. This assumes low-profile sockets: standard 8.5 mm female headers put the nano at about 12-13 mm, too tall for a 10 mm standoff.
+
+### Foot bars
+
+Like banime40-case's bars, glued flat under the bottom PCB instead of sunk into a tray floor. The feet use banime40-case's tested values, 74 mm apart (4 rows of a 14" MacBook Pro), 2.0 mm wide with rounded ends and a 0.8 mm fillet on the contact edge, 1.4 mm proud of the bar, but run the full 14 mm width of the bar (banime: 12 mm) since the MacBook row gap is continuous.
+
+| Value | Result |
+|---|---|
+| Bar | 14 x 76 x 1.0 mm plate, centred under the outermost key column at each end (banime's 16 mm would reach the nearest stack-clamp bolt head); 1.0 mm corner radius, matching the feet's rounded ends |
+| Post holes | O5.4 mm (4.6 mm post + 0.4 per side), one per switch in that column |
+| Feet | one pair per bar, 14 x 2 mm, flush with the bar's edges, on the two foot lines |
+
+The switch centre posts are the only thing left sticking out under the stack (0.8 mm with no spacer), so trim pin tails and diode leads flush. The script checks the bars against the posts and the bolt heads. Print glue face down, feet up, and glue with CA, as in banime40-case.
+
+PLA feet are hard: a layer of thin tape on the contact face protects the MacBook.
+
+### Hardware
+
+- 4 brass M2 female-female round standoffs, O3.15 x 10 mm (cover pillars)
+- M2 flat-head bolts: 2 per pillar (one from each end), 1 per stack clamp (8), plus nuts for the clamps
+
+Open: whether a spacer goes between the two PCBs.
+
 ## Footprints
 
 `SW_Gateron_LP3`: Gateron low profile 3.0, 5-pin. Same pins and side pegs as an MX switch, but the centre post is larger, so the stock MX footprint does not fit.
