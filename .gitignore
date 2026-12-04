@@ -1,0 +1,14 @@
+.DS_Store
+# KiCad
+*-backups/
+*.kicad_prl
+fp-info-cache
+*.lck
+\#auto_saved_files#
+_autosave-*
+# build outputs
+case/build/
+.venv/
+__pycache__/
+# local ZMK builds
+zmk/build/
