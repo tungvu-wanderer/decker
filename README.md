@@ -108,6 +108,15 @@ Routing under the battery is fine: the traces are under solder mask and the pouc
     $KPY scripts/route.py    # replaces every track and via on the board
     uv run python scripts/models.py   # 3D models, before the board if a model changed
 
+### Fabrication
+
+`scripts/fab.sh` runs DRC (it stops on any violation), then writes:
+
+- `kicad/fab/decker-gerbers.zip`: Gerbers and Excellon drills (PTH and NPTH separate) for JLCPCB
+- `kicad/fab/decker-1to1.pdf`: a 1:1 paper print on A4 landscape, with copper, silkscreen, the fab and drawing layers, and holes at their real size. Print at 100 % ("actual size"); the board outline must measure 221.4 x 76 mm.
+
+JLCPCB order: 2 layers, 1.6 mm FR-4, 221.4 x 76 mm, HASL (lead-free) or ENIG, any colour. One keyboard uses two boards (the main board and the bottom cover), so the minimum order of 5 builds two keyboards.
+
 ### 3D models
 
 Every footprint links a 3D model, so KiCad's 3D viewer and STEP export show the assembled board. The diode and the battery header use KiCad's stock models (`${KICAD10_3DMODEL_DIR}`). The LP3 switch, the power switch and the nano come from `scripts/models.py` and are linked as `${KIPRJMOD}/../kicad-libraries/decker.3dshapes/`, so they work in any clone. The STEP files are committed.
