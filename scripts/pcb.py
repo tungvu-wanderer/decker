@@ -32,7 +32,7 @@ CAP = 18.2                  # DSA 1u at the base
 # --- centre column (offsets from the column centre line) ---------------------------------------
 NN_W, NN_L = 18.0, 33.3     # nice!nano board
 NN_CLEAR = 0.3              # nano edge to the cover's inner faces
-POCKET_D = 3.4              # standoff pocket in the cover pillars (standoff O3.15)
+POCKET_D = 3.4              # standoff pocket in the cover pillars (standoff Ø3.15)
 PILLAR_INNER = 0.8          # plastic between the pocket and the nano clearance
 COVER_WALL = 1.2
 SCREW_X = NN_W / 2 + NN_CLEAR + PILLAR_INNER + POCKET_D / 2           # 11.8

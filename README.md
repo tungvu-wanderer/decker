@@ -15,12 +15,16 @@ Status: firmware and pin plan first, to bench-test the controllers. PCB and prin
 | Path | What |
 |---|---|
 | `kicad-libraries/decker.pretty/` | footprints: `SW_Gateron_LP3`, `nice_nano_v2` and `Hole_M2` (generated); diode, power switch and battery header copied from xiao_256 |
+| `kicad-libraries/decker.3dshapes/` | 3D models for the LP3 switch, the power switch and the nano on its sockets (generated) |
 | `scripts/footprints.py` | generates the decker footprints |
+| `scripts/models.py` | generates the 3D models (CadQuery) |
 | `scripts/schematic.py` | generates `kicad/decker.kicad_sch` and `kicad-libraries/decker.kicad_sym` |
 | `scripts/pcb.py` | builds `kicad/decker.kicad_pcb` from the schematic: footprints, nets, placement, outline |
 | `scripts/route.py` | routes the board: every trace at a planned position, no autorouter |
 | `kicad/` | KiCad project (design rules from xiao_256: 0.25 mm tracks, 0.2 mm clearance) |
-| `case/` | 3D-printed parts (CadQuery, `uv run python case.py` writes `case/build/`) |
+| `case/` | 3D-printed parts (CadQuery, `uv run python case/case.py` writes `case/build/`) |
+| `scripts/assembly.py` | puts the printed parts on the KiCad board, checks them for overlaps, writes `assembly/decker.step` |
+| `pyproject.toml` | Python environment for the CadQuery scripts (`uv run ...` from the repo root) |
 | `zmk/config/` | ZMK config: `west.yml` (ZMK v0.3), the `decker` shield and keymap |
 | `zmk/build.sh` | firmware build, shared by CI and local builds |
 | `.github/workflows/build.yml` | builds the firmware on push; the `.uf2` is in the run's `firmware` artifact |
@@ -82,7 +86,7 @@ nice!nano v2 has 2 x 13 pins: a Pro Micro's 2 x 12 plus one more row at the USB 
 | Power switch | SK12D07VG4 at the front edge, slider tip flush with the board edge so nothing catches in a bag (tip taken as 6.2 mm from the pad row: on xiao_256 the pads sit 5.0 mm from the edge and the slider sticks out about 1 mm); battery header beside it |
 | Diodes | upright beside each switch on the column side, cathode toward the front: 9.5 mm from the key centre, 9.0 mm for the two inner columns |
 
-The cover pillars follow the first banime40-case version: a brass M2 female-female standoff (O3.15) sits loose in a pocket in each printed pillar, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. The standoff length is the cover's inside height, set by the socket.
+The cover pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15) sits loose in a pocket in each printed pillar, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. The standoff length is the cover's inside height, set by the socket.
 
 ### Routing
 
@@ -102,17 +106,37 @@ Routing under the battery is fine: the traces are under solder mask and the pouc
     KPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
     $KPY scripts/pcb.py      # placement; refuses to overwrite a board that has tracks unless given --force
     $KPY scripts/route.py    # replaces every track and via on the board
+    uv run python scripts/models.py   # 3D models, before the board if a model changed
+
+### 3D models
+
+Every footprint links a 3D model, so KiCad's 3D viewer and STEP export show the assembled board. The diode and the battery header use KiCad's stock models (`${KICAD10_3DMODEL_DIR}`). The LP3 switch, the power switch and the nano come from `scripts/models.py` and are linked as `${KIPRJMOD}/../kicad-libraries/decker.3dshapes/`, so they work in any clone. The STEP files are committed.
+
+| Model | Source |
+|---|---|
+| `SK12D07VG4` | Shou Han datasheet drawing (rev 2, 2020-06-17): body 8.7 x 4.4 x 4.7 mm, centred on the pin row; 2 x 2 mm slider, 4 mm out of the body face, 2 mm travel; pins 2.55 mm below |
+| `SW_Gateron_LP3` | measured housing (14 x 14 mm) and centre post (Ø4.6, 4.0 mm below); the housing height, stem, pegs and pins are estimates |
+| `nice_nano_v2` | 18 x 33.3 mm board on two socket strips; the socket height (3.0 mm), board thickness and USB-C shell are estimates |
+
+Open: measure the LP3's housing height and pin length, and the socket height, and update the estimates in `scripts/models.py`.
 
 ## Printed parts
 
-`cd case && uv run python case.py` writes `case/build/`. Positions (board size, nano, power switch, the cover pillar holes) are read from `kicad/decker.kicad_pcb`, so the parts follow the PCB.
+`uv run python case/case.py` writes `case/build/`. Positions (board size, nano, power switch, the cover pillar holes) are read from `kicad/decker.kicad_pcb`, so the parts follow the PCB.
 
 | File | What |
 |---|---|
 | `cover.stl` | controller and battery cover, printed roof-down |
 | `foot_bars.stl` | the two MacBook foot bars, printed glue-face-down, feet up |
 | `coupon_switch.stl` | switch-fit coupon |
-| `decker.step` | cover, standoffs and foot bars around the PCB stack, for viewing |
+
+### Assembly check
+
+`uv run python scripts/assembly.py` exports the board from KiCad with every component's 3D model, puts the cover, standoffs and foot bars on it, and writes `assembly/decker.step` for viewing the whole keyboard. It checks:
+
+- the cover against the standoffs, both PCBs and the battery bay (no overlap), and its clearance to every component under it (at least 0.3 mm; the nano's 0.3 mm gap is the tightest, then the inner-column diodes at 0.49 mm)
+- the spacers against the pin and lead tails between the PCBs
+- the foot bars against the bottom PCB, the M2 bolt heads and anything below the stack (nothing reaches it with the 1 mm spacer)
 
 ### Cover
 
@@ -120,12 +144,12 @@ Routing under the battery is fine: the traces are under solder mask and the pouc
 |---|---|
 | Outline | 29.4 x 76 mm, the full length of the centre column, 1.2 mm walls, 2.0 mm roof |
 | Inside height | 9.8 mm, set by the standoff (`STANDOFF_L` = 10 mm) |
-| Pillars | 4, on the `Hole_M2` positions, solid out to their corners of the cover and rounded on the inside (0.8 mm of plastic toward the nano): O3.4 mm pocket open at the bottom, 9.8 mm deep; O2.5 mm bolt hole through the roof |
+| Pillars | 4, on the `Hole_M2` positions, solid out to their corners of the cover and rounded on the inside (0.8 mm of plastic toward the nano): Ø3.4 mm pocket open at the bottom, 9.8 mm deep; Ø2.5 mm bolt hole through the roof |
 | Back wall | 13 mm wide opening, full inside height, for the USB-C plug at any socket height |
 | Front wall | 10 x 6 mm notch around the power switch slider |
 | Top | about 11.8 mm above the PCB, roughly level with the DSA caps |
 
-The pillars follow the first banime40-case version: a brass M2 female-female standoff (O3.15, 10 mm) sits loose in each pocket, standing on the main PCB. The pocket is 0.2 mm shorter than the standoff, so the standoff carries the clamp and the walls float 0.2 mm above the PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the roof clamps the cover. Bolt heads sit proud. The script checks that the cover clears the nano, the battery bay, the power switch and the battery header.
+The pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15, 10 mm) sits loose in each pocket, standing on the main PCB. The pocket is 0.2 mm shorter than the standoff, so the standoff carries the clamp and the walls float 0.2 mm above the PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the roof clamps the cover. Bolt heads sit proud. `scripts/assembly.py` checks the cover against the parts under it.
 
 Open: `NANO_TOP` in `case.py`. Set it to the measured height of the nano's top above the PCB on its socket to add a rib that presses the nano into the socket; until then the roof is flat at 9.8 mm. This assumes low-profile sockets: standard 8.5 mm female headers put the nano at about 12-13 mm, too tall for a 10 mm standoff.
 
@@ -136,19 +160,19 @@ Like banime40-case's bars, glued flat under the bottom PCB instead of sunk into 
 | Value | Result |
 |---|---|
 | Bar | 14 x 76 x 1.0 mm plate, centred under the outermost key column at each end (banime's 16 mm would reach the nearest stack-clamp bolt head); 1.0 mm corner radius, matching the feet's rounded ends |
-| Post holes | O5.4 mm (4.6 mm post + 0.4 per side), one per switch in that column |
 | Feet | one pair per bar, 14 x 2 mm, flush with the bar's edges, on the two foot lines |
 
-The switch centre posts are the only thing left sticking out under the stack (0.8 mm with no spacer), so trim pin tails and diode leads flush. The script checks the bars against the posts and the bolt heads. Print glue face down, feet up, and glue with CA, as in banime40-case.
+With the 1 mm spacer, nothing sticks out under the stack: the LP3 centre posts end 0.2 mm inside the bottom PCB's holes, so the bars are plain plates with no post holes. `scripts/assembly.py` checks the bars against everything below the stack and the bolt heads. Print glue face down, feet up, and glue with CA, as in banime40-case.
 
 PLA feet are hard: a layer of thin tape on the contact face protects the MacBook.
 
 ### Hardware
 
-- 4 brass M2 female-female round standoffs, O3.15 x 10 mm (cover pillars)
+- 4 brass M2 female-female round standoffs, Ø3.15 x 10 mm (cover pillars)
+- 12 M2 spacers, 1 mm thick, about Ø4 (between the PCBs, at every M2 hole)
 - M2 flat-head bolts: 2 per pillar (one from each end), 1 per stack clamp (8), plus nuts for the clamps
 
-Open: whether a spacer goes between the two PCBs.
+The stack is 1.6 + 1.0 + 1.6 = 4.2 mm: main PCB, spacer, bottom PCB. The clamp bolts need to reach through all three plus the nut.
 
 ## Footprints
 
@@ -156,7 +180,7 @@ Open: whether a spacer goes between the two PCBs.
 
 | Measured | Value |
 |---|---|
-| Centre post | O4.6 mm, 4.0 mm below the housing |
+| Centre post | Ø4.6 mm, 4.0 mm below the housing |
 | Housing on the PCB | 14 x 14 mm |
 | Side pegs | yes, MX position |
 
@@ -166,7 +190,7 @@ Open: whether a spacer goes between the two PCBs.
 | Side pegs | ±5.08, 0 | 1.75 |
 | Pin 1 / pin 2 | -3.81, -2.54 / 2.54, -5.08 | 1.5 |
 
-The centre post sticks out 4.0 mm, more than two stacked 1.6 mm PCBs (3.2 mm), so it pokes 0.8 mm out of the bottom PCB unless there is a spacer between the boards.
+The centre post sticks out 4.0 mm, more than two stacked 1.6 mm PCBs (3.2 mm), so the 1 mm spacer between the boards (4.2 mm stack) keeps it inside the bottom PCB's hole.
 
 `nice_nano_v2`: 2 x 13 pins on 15.24 mm rows, component side up, USB toward the back edge. Pads 1-13 run down the left column, 14-26 up the right.
 

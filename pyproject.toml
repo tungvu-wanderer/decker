@@ -1,0 +1,12 @@
+[project]
+name = "decker"
+version = "0.1.0"
+description = "CadQuery scripts for the decker keyboard: printed parts, component 3D models, assembly check"
+license = "CC-BY-SA-4.0"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "cadquery>=2.4",
+]
+
+[tool.uv]
+package = false

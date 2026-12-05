@@ -12,11 +12,11 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "kicad-libraries" / "decker.pretty"
 
-# --- Gateron LP 3.0 (measured: centre post O4.6, sticks out 4.0 below the housing; 14 x 14 housing)
+# --- Gateron LP 3.0 (measured: centre post Ø4.6, sticks out 4.0 below the housing; 14 x 14 housing)
 SW_HOUSING = 14.0
 SW_CAP = 18.2           # DSA 1u at the base, for the spacing drawing only
 SW_PITCH = 19.0
-SW_CENTRE_DRILL = 5.0   # post O4.6 + 0.2 per side
+SW_CENTRE_DRILL = 5.0   # post Ø4.6 + 0.2 per side
 SW_PEG_DRILL = 1.75     # MX side pegs
 SW_PEG_X = 5.08
 SW_PIN_DRILL = 1.5      # MX pins
@@ -31,6 +31,10 @@ NN_DRILL, NN_PAD = 1.0, 1.7
 # top to bottom (USB end first), component side up
 NN_LEFT = ["B-", "D1", "D0", "GND", "GND", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9"]
 NN_RIGHT = ["B+", "RAW", "GND", "RST", "VCC", "D21", "D20", "D19", "D18", "D15", "D14", "D16", "D10"]
+
+
+# 3D models: ours from scripts/models.py, found relative to the project so any clone works
+MODEL_DIR = "${KIPRJMOD}/../kicad-libraries/decker.3dshapes"
 
 
 # --- M2 holes (stack clamps and cover pillars)
@@ -66,6 +70,11 @@ def tht(num, x, y, pad, drill, shape="circle"):
             f'(drill {drill:g}) (layers "*.Cu" "*.Mask"))')
 
 
+def model(name):
+    return (f'  (model "{MODEL_DIR}/{name}.step"\n'
+            '    (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
+
+
 def footprint(name, descr, body, attr="through_hole"):
     return (f'(footprint "{name}" (version 20221018) (generator "decker-footprints.py")\n'
             f'  (layer "F.Cu")\n  (descr "{descr}")\n  (attr {attr})\n'
@@ -85,9 +94,9 @@ def switch():
         npth(0, 0, SW_CENTRE_DRILL),
         npth(-SW_PEG_X, 0, SW_PEG_DRILL),
         npth(SW_PEG_X, 0, SW_PEG_DRILL),
-    ] + [tht(n, x, y, SW_PIN_PAD, SW_PIN_DRILL) for n, x, y in SW_PINS]
+    ] + [tht(n, x, y, SW_PIN_PAD, SW_PIN_DRILL) for n, x, y in SW_PINS] + [model("SW_Gateron_LP3")]
     return footprint("SW_Gateron_LP3",
-                     "Gateron low profile 3.0, 5-pin, MX pin layout, O5.0 centre hole", body)
+                     "Gateron low profile 3.0, 5-pin, MX pin layout, Ø5.0 centre hole", body)
 
 
 def nice_nano():
@@ -110,21 +119,22 @@ def nice_nano():
         y = y0 + i * NN_PITCH
         body.append(tht(26 - i, NN_ROW_X, y, NN_PAD, NN_DRILL))
         body.append(text("user", name, NN_ROW_X - 2.3, y, "F.SilkS", 0.8))
+    body.append(model("nice_nano_v2"))
     return footprint("nice_nano_v2",
                      "nice!nano v2, 2 x 13 on sockets, component side up, USB at -y", body)
 
 
 def m2_hole():
     """Plated M2 clearance hole with a slim ring, for every M2 hole on the board: the stack clamps
-    and the cover pillars. The ring matches the standoff's O3.15 base, which sits on copper; bolt
-    heads (O3.7-4.15) overhang it slightly onto the solder mask."""
+    and the cover pillars. The ring matches the standoff's Ø3.15 base, which sits on copper; bolt
+    heads (Ø3.7-4.15) overhang it slightly onto the solder mask."""
     body = [
         text("reference", "REF**", 0, 3.0, "F.Fab"),
         text("value", "Hole_M2", 0, 4.4, "F.Fab"),
         f'  (fp_circle (center 0 0) (end {M2_RING / 2 + 0.25:g} 0) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))',
         tht("1", 0, 0, M2_RING, M2_DRILL),
     ]
-    return footprint("Hole_M2", "M2 clearance hole, plated, O3.4 ring", body,
+    return footprint("Hole_M2", "M2 clearance hole, plated, Ø3.4 ring", body,
                      attr="board_only exclude_from_pos_files exclude_from_bom")
 
 

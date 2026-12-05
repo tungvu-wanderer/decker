@@ -1,6 +1,6 @@
 (footprint "SW_Gateron_LP3" (version 20221018) (generator "decker-footprints.py")
   (layer "F.Cu")
-  (descr "Gateron low profile 3.0, 5-pin, MX pin layout, O5.0 centre hole")
+  (descr "Gateron low profile 3.0, 5-pin, MX pin layout, Ø5.0 centre hole")
   (attr through_hole)
   (fp_text reference "REF**" (at 0 8.2) (layer "F.SilkS")
     (effects (font (size 1 1) (thickness 0.15))))
@@ -31,4 +31,6 @@
   (pad "" np_thru_hole circle (at 5.08 0) (size 1.75 1.75) (drill 1.75) (layers "*.Cu" "*.Mask"))
   (pad "1" thru_hole circle (at -3.81 -2.54) (size 2.2 2.2) (drill 1.5) (layers "*.Cu" "*.Mask"))
   (pad "2" thru_hole circle (at 2.54 -5.08) (size 2.2 2.2) (drill 1.5) (layers "*.Cu" "*.Mask"))
+  (model "${KIPRJMOD}/../kicad-libraries/decker.3dshapes/SW_Gateron_LP3.step"
+    (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

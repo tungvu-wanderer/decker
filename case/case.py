@@ -1,17 +1,18 @@
 """3D-printed parts for decker.
 
-    uv run python case.py          # writes build/
+    uv run python case/case.py     # writes case/build/
 
 cover.stl          controller and battery cover, printed roof-down
 foot_bars.stl      two MacBook foot bars, glued under the bottom PCB, printed glue-face-down, feet up
 coupon_switch.stl  switch-fit coupon (2 x 2 SW_Gateron_LP3 holes, nominal and +HOLE_COMP)
-decker.step        cover, standoffs and foot bars around the PCB stack, for viewing
+
+scripts/assembly.py places these parts on the KiCad board and checks them for overlaps.
 
 Positions (board size, nano, power switch, the cover pillar holes) are read from
 kicad/decker.kicad_pcb, so the parts follow the PCB.
 
 Frame: typing view, x right, y up, origin at the PCB's front-left corner, z up from the main PCB's
-top face (the bottom PCB is below z = -PCB_T).
+top face (the bottom PCB is below z = -PCB_T - SPACER).
 """
 import re
 from pathlib import Path
@@ -26,6 +27,8 @@ KICAD_ORIGIN = (20.0, 20.0)   # where scripts/pcb.py puts the board's back-left 
 
 PITCH = 19.0
 PCB_T = 1.6
+SPACER = 1.0           # between the two PCBs, at every M2 hole: the stack is 4.2 mm, so the LP3
+                       # centre post (4.0 below the housing) ends inside the bottom PCB's hole
 
 # --- switch-fit coupon --------------------------------------------------------------------
 HOLE_COMP = 0.3        # added to every hole diameter in the right column
@@ -57,14 +60,11 @@ FOOT_SPAN = 74.0       # between the two foot lines, centred front to back
 FOOT_W = 2.0
 FOOT_H = 1.4           # proud of the bar's underside
 FOOT_FILLET = 0.8
-# Each bar is a plate glued under the bottom PCB, centred under the outermost key column, with
-# holes for the switch centre posts (the only thing left sticking out once pin tails are trimmed).
+# Each bar is a plain plate glued under the bottom PCB, centred under the outermost key column.
+# Nothing sticks out under the stack with the spacer, so the bar needs no post holes.
 BAR_W, BAR_T = 14.0, 1.0      # 16 (banime) would reach the nearest stack-clamp bolt head
 FOOT_L = BAR_W         # the full width of the bar (banime: 12 on a 16 bar); the MacBook row gap is continuous
 BAR_R = FOOT_W / 2     # same as the foot's rounded end, which sits centred FOOT_W / 2 from the bar's end
-POST_D = 4.6                  # Gateron LP 3.0 centre post, sticks out 0.8 below the bottom PCB
-POST_HOLE_FIT = 0.4           # per side: 0.3 like banime's foot holes, plus 0.1 for post position
-BOLT_HEAD_D = 4.15            # M2 flat head, for the clearance check
 
 
 # ------------------------------------------------------------------------------------------
@@ -177,31 +177,13 @@ def build_foot_bar(w, h, fps, left):
     keys = key_centres(fps)
     bx = min(x for x, _ in keys) if left else max(x for x, _ in keys)
     plate = box(bx - BAR_W / 2, bx + BAR_W / 2, 0, h, 0, BAR_T).edges("|Z").fillet(BAR_R)
-    for x, y in keys:
-        if abs(x - bx) < 1e-6:
-            plate = plate.cut(cyl(x, y, POST_D / 2 + POST_HOLE_FIT, -0.1, BAR_T + 0.1))
     feet = [foot(bx, h / 2 + s * FOOT_SPAN / 2, BAR_T - 0.1, BAR_T + FOOT_H) for s in (-1, 1)]
     return union_all([plate] + feet)
 
 
 def installed_foot_bar(bar):
     """Flip a bar from print orientation to under the bottom PCB."""
-    return bar.mirror("XY").translate((0, 0, -2 * PCB_T))
-
-
-def keepouts(fps):
-    """What lives under the cover, as boxes from the PCB up to the cover's inside height."""
-    zi = COVER_Z0 + POCKET_H
-    _, nx, ny = fps["U1"]
-    _, sx, sy = fps["SW41"]
-    _, jx, jy = fps["J1"]
-    c = NN_CLEAR
-    nano = box(nx - NN_W / 2 - c, nx + NN_W / 2 + c, ny - NN_L / 2 - c, ny + NN_L / 2 + c, 0, zi)
-    bay_top = ny - NN_L / 2 - 0.5
-    battery = box(nx - NN_W / 2, nx + NN_W / 2, sy + 2.2 + 0.5, bay_top, 0, zi)
-    switch = box(sx - 4.4, sx + 4.4, sy - 2.2, sy + 2.2, 0, 4.0)        # body, slider is in the notch
-    header = box(jx - 1.27, jx + 1.27, jy - 1.27, jy + 1.27 + 2.54, 0, 8.5)   # 2-pin male header
-    return {"nano": nano, "battery": battery, "switch": switch, "header": header}
+    return bar.mirror("XY").translate((0, 0, -2 * PCB_T - SPACER))
 
 
 def report(name, wp):
@@ -236,26 +218,6 @@ def main():
     # print both bars side by side, moved next to each other
     b0, b1 = (b.val().BoundingBox() for b in bars)
     export(bars[0].union(bars[1].translate((b0.xmax + 6.0 - b1.xmin, 0, 0))), "foot_bars.stl")
-
-    pcbs = union_all([box(0, w, 0, h, -PCB_T, 0), box(0, w, 0, h, -2 * PCB_T, -PCB_T)])
-    standoffs = union_all(cyl(x, y, STANDOFF_D / 2, 0, STANDOFF_L) for x, y in pillars(fps, cx))
-    asm = (cq.Assembly().add(pcbs, name="pcbs", color=cq.Color(0.1, 0.3, 0.1))
-           .add(cover, name="cover").add(standoffs, name="standoffs", color=cq.Color(0.8, 0.6, 0.2)))
-    for b, n in zip(bars, ("bar_left", "bar_right")):
-        asm.add(installed_foot_bar(b), name=n)
-    asm.save(str(OUT_DIR / "decker.step"))
-
-    checks = [(cover, standoffs, "cover/standoffs"), (cover, pcbs, "cover/PCBs")]
-    checks += [(cover, k, f"cover/{n}") for n, k in keepouts(fps).items()]
-    for a, b, label in checks:
-        print(f"overlap {label:18s} {a.intersect(b).val().Volume():8.3f} mm3")
-    posts = union_all(cyl(x, y, POST_D / 2, -2 * PCB_T - 0.8, -2 * PCB_T) for x, y in key_centres(fps))
-    heads = union_all(cyl(x, y, BOLT_HEAD_D / 2, -2 * PCB_T - 0.9, -2 * PCB_T)
-                      for name, x, y in fps.values() if name.endswith(":Hole_M2"))
-    for b, n in zip(bars, ("bar_left", "bar_right")):
-        ib = installed_foot_bar(b)
-        for other, on in [(pcbs, "PCBs"), (posts, "switch posts"), (heads, "bolt heads")]:
-            print(f"overlap {n}/{on:13s}    {ib.intersect(other).val().Volume():8.3f} mm3")
 
 
 if __name__ == "__main__":

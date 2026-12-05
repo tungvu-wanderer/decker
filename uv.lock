@@ -395,7 +395,7 @@ wheels = [
 ]
 
 [[package]]
-name = "decker-case"
+name = "decker"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
