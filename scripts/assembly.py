@@ -26,6 +26,7 @@ import cadquery as cq
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "case"))
 import case  # noqa: E402
+from models import stable_step  # noqa: E402
 
 PCB = ROOT / "kicad" / "decker.kicad_pcb"
 OUT = ROOT / "assembly" / "decker.step"
@@ -35,7 +36,7 @@ MIN_CLEARANCE = 0.3        # cover to components
 TAIL_W = 2.0               # an overlap narrower than this is a pin or lead tail, trimmed flush
 BOLT_HEAD_D, BOLT_HEAD_H = 4.15, 0.9    # M2 flat head under the bottom PCB
 SPACER_D = 4.0             # M2 spacer between the PCBs at every M2 hole, case.SPACER long
-BATTERY_GAP = 0.5          # battery bay: between the power switch body and the nano's socket end
+BATTERY_GAP = 0.5          # battery bay: to the power switch body, the nano's socket end and the walls
 
 
 def kicad_step(tmp, name, *flags):
@@ -57,7 +58,8 @@ def battery_bay(fps):
     _, nx, ny = fps["U1"]
     _, _, sy = fps["SW41"]
     zi = case.COVER_Z0 + case.POCKET_H
-    return case.box(nx - case.NN_W / 2, nx + case.NN_W / 2, sy + 2.2 + BATTERY_GAP,
+    half = case.COVER_HALF - case.WALL - BATTERY_GAP
+    return case.box(nx - half, nx + half, sy + 2.2 + BATTERY_GAP,
                     ny - case.NN_L / 2 - BATTERY_GAP, 0, zi)
 
 
@@ -142,15 +144,13 @@ def main():
                   f"the bar, trim flush: {' '.join(refs)}")
 
     OUT.parent.mkdir(exist_ok=True)
-    asm = (cq.Assembly()
-           .add(board, name="main_pcb", color=cq.Color(0.1, 0.3, 0.1))
-           .add(bare, name="bottom_pcb", color=cq.Color(0.1, 0.3, 0.1))
-           .add(cover, name="cover", color=cq.Color(0.85, 0.85, 0.85))
-           .add(standoffs, name="standoffs", color=cq.Color(0.8, 0.6, 0.2))
-           .add(spacers, name="spacers", color=cq.Color(0.9, 0.9, 0.9)))
+    # no colours: OpenCascade writes them in a different order on every run
+    asm = (cq.Assembly().add(board, name="main_pcb").add(bare, name="bottom_pcb")
+           .add(cover, name="cover").add(standoffs, name="standoffs").add(spacers, name="spacers"))
     for n, bar in zip(("bar_left", "bar_right"), bars):
-        asm.add(bar, name=n, color=cq.Color(0.85, 0.85, 0.85))
+        asm.add(bar, name=n)
     asm.export(str(OUT))
+    stable_step(OUT)
     print(f"wrote {OUT.relative_to(ROOT)}", "- all checks pass" if ok else "- CHECKS FAILED")
     return 0 if ok else 1
 

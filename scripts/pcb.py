@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pcbnew
 
+from stable_ids import stabilize
+
 ROOT = Path(__file__).resolve().parent.parent
 SCH = ROOT / "kicad" / "decker.kicad_sch"
 PCB = ROOT / "kicad" / "decker.kicad_pcb"
@@ -53,6 +55,8 @@ PWR_SLIDER_TIP = 6.2
 PWR_BODY_BACK = 2.2         # pad row to the body's back face
 BATT_HEADER_X = 7.2         # battery header beside the switch, between its M1 pad and the front-left pillar
 BAY_TO_SWITCH = 0.5         # battery bay end to the switch body's back face
+BAY_TO_WALL = 0.5           # battery bay side to the cover's inner wall
+BAY_HALF = COVER_HALF - COVER_WALL - BAY_TO_WALL                       # 13.0
 
 # --- diodes (as on xiao_256: upright in the gap beside the switch, cathode toward the front) ----
 DIODE_X = 9.5               # outer columns
@@ -220,8 +224,8 @@ def build():
     drawing_rect(board, cx - COVER_HALF, 0, cx + COVER_HALF, BOARD_H, pcbnew.Dwgs_User, "cover")
     bay_y0 = NN_INSET + NN_L + 0.5
     bay_y1 = BOARD_H - PWR_SLIDER_TIP - PWR_BODY_BACK - BAY_TO_SWITCH
-    drawing_rect(board, cx - NN_W / 2, bay_y0, cx + NN_W / 2, bay_y1, pcbnew.Dwgs_User,
-                 f"battery {NN_W:g} x {bay_y1 - bay_y0:.1f}")
+    drawing_rect(board, cx - BAY_HALF, bay_y0, cx + BAY_HALF, bay_y1, pcbnew.Dwgs_User,
+                 f"battery {2 * BAY_HALF:g} x {bay_y1 - bay_y0:.1f}")
     return board
 
 
@@ -232,6 +236,7 @@ def main():
         if len(old.GetTracks()) > 0:
             sys.exit(f"{PCB.name} has {len(old.GetTracks())} tracks/vias; not overwriting (use --force)")
     board = build()
+    stabilize(board)
     pcbnew.SaveBoard(str(PCB), board)
     cx = column_centre()
     print(f"board {board_w():.2f} x {BOARD_H:g} mm, column centre x = {cx:.2f}")

@@ -15,6 +15,8 @@ footprint), z up from the board's top face, mm.
 Values are marked: [measured] with calipers, [datasheet], or [estimate] until measured. Only the
 geometry the assembly check depends on is detailed; the rest is a plain envelope.
 """
+import re
+import uuid
 from pathlib import Path
 
 import cadquery as cq
@@ -95,6 +97,19 @@ def nice_nano():
             box(0, usb_y, ux, uy, z_pcb + NN_T, z_pcb + NN_T + uz)]
 
 
+def stable_step(path):
+    """Pin what changes on every export of a STEP file: the timestamp and the random UUIDs that
+    OpenCascade and CadQuery use as part names. Replaced in order of appearance, so an unchanged
+    model writes an identical file."""
+    s = Path(path).read_text()
+    s = re.sub(r"(FILE_NAME\('[^']*',)'[^']*'", r"\1'2000-01-01T00:00:00'", s, count=1)
+    ids = {}
+    ns = uuid.UUID("6f1d5c2e-1d2a-4c4e-9a59-6465636b6572")
+    s = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+               lambda m: ids.setdefault(m.group(0), str(uuid.uuid5(ns, f"step/{len(ids)}"))), s)
+    Path(path).write_text(s)
+
+
 MODELS = {"SW_Gateron_LP3": lp3, "SK12D07VG4": sk12d07vg4, "nice_nano_v2": nice_nano}
 
 
@@ -110,6 +125,7 @@ if __name__ == "__main__":
     for name, fn in MODELS.items():
         shape = fuse(fn())
         cq.exporters.export(shape, str(OUT / f"{name}.step"))
+        stable_step(OUT / f"{name}.step")
         bb = shape.val().BoundingBox()
         print(f"wrote {name}.step  x {bb.xmin:.2f}..{bb.xmax:.2f}  y {bb.ymin:.2f}..{bb.ymax:.2f}  "
               f"z {bb.zmin:.2f}..{bb.zmax:.2f}")

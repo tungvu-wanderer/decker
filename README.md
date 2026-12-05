@@ -82,7 +82,7 @@ nice!nano v2 has 2 x 13 pins: a Pro Micro's 2 x 12 plus one more row at the USB 
 | Cover pillars | 4 M2 holes, 11.8 mm either side of the column centre, 3.2 mm from the back and front edges |
 | Stack clamps | 4 M2 holes per half, where four switches meet |
 | nice!nano | 1.5 mm in from the back edge, USB-C at the back |
-| Battery bay | 18 x 31.8 mm, between the nano and the power switch |
+| Battery bay | 26 x 31.8 mm, between the nano and the power switch, 0.5 mm in from the cover's inner walls |
 | Power switch | SK12D07VG4 at the front edge, slider tip flush with the board edge so nothing catches in a bag (tip taken as 6.2 mm from the pad row: on xiao_256 the pads sit 5.0 mm from the edge and the slider sticks out about 1 mm); battery header beside it |
 | Diodes | upright beside each switch on the column side, cathode toward the front: 9.5 mm from the key centre, 9.0 mm for the two inner columns |
 
@@ -107,6 +107,8 @@ Routing under the battery is fine: the traces are under solder mask and the pouc
     $KPY scripts/pcb.py      # placement; refuses to overwrite a board that has tracks unless given --force
     $KPY scripts/route.py    # replaces every track and via on the board
     uv run python scripts/models.py   # 3D models, before the board if a model changed
+
+Every generated file is stable: rerunning a script with nothing changed writes an identical file, so a diff shows only what changed. Board items get UUIDs derived from what they are (`scripts/stable_ids.py`: footprints by reference, pads by number, tracks by net, layer and end points), and STEP files have their timestamp and part IDs pinned. The exception is `scripts/fab.sh`, whose Gerbers, drill files and PDF carry a creation date, so run it only when ordering boards.
 
 ### Fabrication
 

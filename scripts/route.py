@@ -24,6 +24,8 @@ from pathlib import Path
 
 import pcbnew
 
+from stable_ids import stabilize
+
 ROOT = Path(__file__).resolve().parent.parent
 PCB = ROOT / "kicad" / "decker.kicad_pcb"
 ORIGIN = (20.0, 20.0)
@@ -94,7 +96,7 @@ def dio(r, c):
 
 def route(board):
     for t in list(board.GetTracks()):
-        board.Remove(t)
+        board.Delete(t)
     R = Router(board)
     F, B = pcbnew.F_Cu, pcbnew.B_Cu
     # key centre y: pin 1 sits 2.54 above it
@@ -187,6 +189,7 @@ def route(board):
 def main():
     board = pcbnew.LoadBoard(str(PCB))
     route(board)
+    stabilize(board)
     pcbnew.SaveBoard(str(PCB), board)
     n = len(board.GetTracks())
     print(f"routed: {n} tracks and vias")
