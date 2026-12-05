@@ -7,6 +7,7 @@ main PCB with its parts, the bottom PCB as the bare board. The cover, standoffs 
 come from case/case.py. decker.step is for viewing the whole keyboard; nothing in it is printed.
 
 Checks:
+- standoffs: clearance to the parts beside them (open pillars: no plastic between)
 - cover: overlap with the standoffs, both PCBs and the battery bay, and its clearance to every
   component under it (flagged below MIN_CLEARANCE)
 - spacers: overlap with the pin and lead tails between the PCBs
@@ -36,7 +37,7 @@ MIN_CLEARANCE = 0.3        # cover to components
 TAIL_W = 2.0               # an overlap narrower than this is a pin or lead tail, trimmed flush
 BOLT_HEAD_D, BOLT_HEAD_H = 4.15, 0.9    # M2 flat head under the bottom PCB
 SPACER_D = 4.0             # M2 spacer between the PCBs at every M2 hole, case.SPACER long
-BATTERY_GAP = 0.5          # battery bay: to the power switch body, the nano's socket end and the walls
+BATTERY_GAP = 0.5          # battery bay: to the power switch body, the middle pillars and the walls
 
 
 def kicad_step(tmp, name, *flags):
@@ -55,12 +56,15 @@ def nearest_ref(fps, bb):
 
 
 def battery_bay(fps):
-    _, nx, ny = fps["U1"]
+    """From the middle pillars' outer curve to the power switch body, between the walls."""
+    _, cx, _ = fps["U1"]
     _, _, sy = fps["SW41"]
+    h = case.board_info()[1]
+    mid_y = min((y for _, y in case.pillars(fps, cx) if 6 < y < h - 6))   # case frame: y up
     zi = case.COVER_Z0 + case.POCKET_H
     half = case.COVER_HALF - case.WALL - BATTERY_GAP
-    return case.box(nx - half, nx + half, sy + 2.2 + BATTERY_GAP,
-                    ny - case.NN_L / 2 - BATTERY_GAP, 0, zi)
+    return case.box(cx - half, cx + half, sy + 2.2 + BATTERY_GAP,
+                    mid_y - case.POCKET_D / 2 - case.WALL - BATTERY_GAP, 0, zi)
 
 
 def overlap(a, b):
@@ -107,6 +111,20 @@ def main():
         good = d >= MIN_CLEARANCE - 1e-3
         ok &= good
         print(f"cover / {ref:22s} clearance {d:6.2f} mm{'' if good else f'   < {MIN_CLEARANCE}'}")
+
+    # --- standoffs: no plastic on the inside of the pillars, so check them directly
+    gaps = {}
+    for sd in standoffs.solids().vals():
+        sb = sd.BoundingBox()
+        for s in parts:
+            pb = s.BoundingBox()
+            if pb.xmax > sb.xmin - 2 and pb.xmin < sb.xmax + 2 and pb.ymax > sb.ymin - 2 and pb.ymin < sb.ymax + 2:
+                ref = nearest_ref(fps, pb)
+                gaps[ref] = min(gaps.get(ref, 1e9), sd.distance(s))
+    for ref, d in sorted(gaps.items(), key=lambda kv: kv[1]):
+        good = d >= MIN_CLEARANCE - 1e-3
+        ok &= good
+        print(f"standoff / {ref:19s} clearance {d:6.2f} mm{'' if good else f'   < {MIN_CLEARANCE}'}")
 
     # --- spacers
     v = sum(spacers.val().intersect(s).Volume() for s in parts)

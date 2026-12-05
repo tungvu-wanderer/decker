@@ -44,9 +44,12 @@ COVER_Z0 = STANDOFF_L - POCKET_H
 ROOF = 2.0                     # solid under the top bolt head
 BOLT_D = 2.5
 WALL = 1.2
-PILLAR_INNER = 0.8             # pillar plastic around the pocket; the outer side merges into the walls
-COVER_HALF = 14.7              # matches scripts/pcb.py COVER_HALF
 NN_W, NN_L, NN_CLEAR = 18.0, 33.3, 0.3
+# The battery sets the width (nothing stands beside the nano). Open pillars, two at the front
+# corners and two just in front of the nano: no plastic on their inner side, the pillar's outer
+# curve (pocket + WALL) is the cover's side wall. Matches scripts/pcb.py.
+BATTERY_W, BAY_TO_WALL = 20.0, 0.5
+COVER_HALF = BATTERY_W / 2 + BAY_TO_WALL + WALL     # 11.7
 COVER_R = 1.0                  # vertical edge fillet
 USB_NOTCH_W = 13.0             # full-height opening in the back wall
 PWR_NOTCH_W, PWR_NOTCH_H = 10.0, 6.0   # front wall, around the power switch slider
@@ -141,12 +144,18 @@ def build_cover(w, h, fps):
     x0, x1 = cx - COVER_HALF, cx + COVER_HALF
     outer = box(x0, x1, 0, h, z0, zt).edges("|Z").fillet(COVER_R)
     cavity = box(x0 + WALL, x1 - WALL, WALL, h - WALL, z0 - 0.1, zi)
-    # each pillar: a cylinder around the pocket, plus a solid block out to its corner of the cover
-    posts = union_all(
-        cyl(x, y, POCKET_D / 2 + PILLAR_INNER, z0, zi).union(
-            box(min(x, x0 if x < cx else x1), max(x, x0 if x < cx else x1),
-                min(y, 0 if y < h / 2 else h), max(y, 0 if y < h / 2 else h), z0, zi))
-        for x, y in pts)
+    # each pillar: the outer half of a cylinder around the pocket (none on the inside), merging
+    # into the side wall; a pillar at an end of the cover is also solid out to its corner
+    def pillar(x, y):
+        xo = x0 if x < cx else x1
+        r = POCKET_D / 2 + WALL
+        half = cyl(x, y, r, z0, zi).intersect(box(min(x, xo), max(x, xo), y - r, y + r, z0, zi))
+        end = 0 if y < h / 2 else h
+        if abs(y - end) > 2 * r:
+            # a middle pillar, with the nano right behind it: stop at the back of the pocket
+            return half.intersect(box(x0, x1, y - r, y + POCKET_D / 2, z0, zi))
+        return half.union(box(min(x, xo), max(x, xo), min(y, end), max(y, end), z0, zi))
+    posts = union_all(pillar(x, y) for x, y in pts)
     body = outer.cut(cavity).union(posts.intersect(outer))
     for x, y in pts:
         body = body.cut(cyl(x, y, POCKET_D / 2, z0 - 0.1, zi)).cut(cyl(x, y, BOLT_D / 2, zi - 0.1, zt + 0.1))

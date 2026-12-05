@@ -74,17 +74,18 @@ nice!nano v2 has 2 x 13 pins: a Pro Micro's 2 x 12 plus one more row at the USB 
 
 | Value | Result |
 |---|---|
-| Board | 221.4 x 76 mm, 1.6 mm corner radius |
+| Board | 214.0 x 76 mm, 1.6 mm corner radius |
 | Pitch | 19.0 mm, two 5 x 4 halves |
-| Centre column | inner key centres 50.4 mm apart (adds 31.4 mm to the grid) |
-| Cover | 29.4 mm wide, 1.4 mm from the inner DSA caps |
+| Centre column | inner key centres 43.0 mm apart (adds 24.0 mm to the grid); its width is set by the battery, nothing stands beside the nano |
+| Cover | 23.4 mm wide (20 mm battery + 0.5 mm gaps + 1.2 mm walls), 0.7 mm from the inner DSA caps (keycaps on 19 mm pitch are 0.8 mm apart) |
 | M2 holes | all 12 the same `Hole_M2`: 2.2 mm plated, 3.4 mm ring (the standoff base sits on copper, bolt heads overhang onto the mask) |
-| Cover pillars | 4 M2 holes, 11.8 mm either side of the column centre, 3.2 mm from the back and front edges |
+| Cover pillars | 4 M2 holes, 8.8 mm either side of the column centre: 2 just in front of the nano (y = 37.2 mm from the back edge, clear of the column traces under row 1), 2 at the front (3.2 mm from the front edge), as on xiao_256 |
 | Stack clamps | 4 M2 holes per half, where four switches meet |
 | nice!nano | 1.5 mm in from the back edge, USB-C at the back |
-| Battery bay | 26 x 31.8 mm, between the nano and the power switch, 0.5 mm in from the cover's inner walls |
-| Power switch | SK12D07VG4 at the front edge, slider tip flush with the board edge so nothing catches in a bag (tip taken as 6.2 mm from the pad row: on xiao_256 the pads sit 5.0 mm from the edge and the slider sticks out about 1 mm); battery header beside it |
-| Diodes | upright beside each switch on the column side, cathode toward the front: 9.5 mm from the key centre, 9.0 mm for the two inner columns |
+| Battery bay | 20 x 26.5 mm (for a 20 x 25 mm LiPo), from the middle pillars to the power switch, 0.5 mm in from the cover's inner walls |
+| Power switch | SK12D07VG4 at the front edge, slider tip flush with the board edge so nothing catches in a bag (tip taken as 6.2 mm from the pad row: on xiao_256 the pads sit 5.0 mm from the edge and the slider sticks out about 1 mm) |
+| Battery header | J1, on the centre line between the middle pillars, pins across the column (+ right, − left); the battery leads come out of the cell's back end |
+| Diodes | upright beside each switch on the column side, cathode toward the front: 9.5 mm from the key centre, 8.3 mm for the two inner columns (the body clears the 14 mm switch housing by 0.3 mm; the switch courtyard is the housing outline) |
 
 The cover pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15) sits loose in a pocket in each printed pillar, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. The standoff length is the cover's inside height, set by the socket.
 
@@ -96,7 +97,8 @@ Two layers, 0.25 mm signal tracks, 0.4 mm for B+ / GND / VBAT, 0.6 / 0.3 mm vias
 - Rows: a straight line on F.Cu through each row's diode cathodes, plus an F.Cu link from each switch's pin 2 to its diode's anode.
 - Columns to the nano: a via drops each column onto an F.Cu lane in the gap between two switch rows, and the lane runs into a corridor beside the nano. Columns 0-2 and 8-9 use the gap below row 0, columns 3-7 the gap below row 1, ordered so nothing crosses.
 - Rows to the nano: the left half's rows switch to B.Cu at the inner diode and climb the left corridor to the left pins; the right half's rows climb the right corridor on B.Cu and cross under the nano between its pins into the same left pins.
-- Power: B+ and GND run on F.Cu under the nano and the battery; VBAT is a short B.Cu link from the battery header to the switch.
+- Rows 2 and 3 pass the middle pillars on their outside, between the pillar and the inner diodes, then step in toward the nano.
+- Power: GND runs on F.Cu from B− to the battery header; B+ runs on F.Cu from the nano down the column to the power switch; VBAT runs on B.Cu from the header to the switch's COM.
 
 Routing under the battery is fine: the traces are under solder mask and the pouch is insulated.
 
@@ -115,9 +117,9 @@ Every generated file is stable: rerunning a script with nothing changed writes a
 `scripts/fab.sh` runs DRC (it stops on any violation), then writes:
 
 - `kicad/fab/decker-gerbers.zip`: Gerbers and Excellon drills (PTH and NPTH separate) for JLCPCB
-- `kicad/fab/decker-1to1.pdf`: a 1:1 paper print on A4 landscape, with copper, silkscreen, the fab and drawing layers, and holes at their real size. Print at 100 % ("actual size"); the board outline must measure 221.4 x 76 mm.
+- `kicad/fab/decker-1to1.pdf`: a 1:1 paper print on A4 landscape, with copper, silkscreen, the fab and drawing layers, and holes at their real size. Print at 100 % ("actual size"); the board outline must measure 214.0 x 76 mm.
 
-JLCPCB order: 2 layers, 1.6 mm FR-4, 221.4 x 76 mm, HASL (lead-free) or ENIG, any colour. One keyboard uses two boards (the main board and the bottom cover), so the minimum order of 5 builds two keyboards.
+JLCPCB order: 2 layers, 1.6 mm FR-4, 214.0 x 76 mm, HASL (lead-free) or ENIG, any colour. One keyboard uses two boards (the main board and the bottom cover), so the minimum order of 5 builds two keyboards.
 
 ### 3D models
 
@@ -153,14 +155,14 @@ Open: measure the LP3's housing height and pin length, and the socket height, an
 
 | Value | Result |
 |---|---|
-| Outline | 29.4 x 76 mm, the full length of the centre column, 1.2 mm walls, 2.0 mm roof |
+| Outline | 23.4 x 76 mm, the full length of the centre column, 1.2 mm walls, 2.0 mm roof |
 | Inside height | 9.8 mm, set by the standoff (`STANDOFF_L` = 10 mm) |
-| Pillars | 4, on the `Hole_M2` positions, solid out to their corners of the cover and rounded on the inside (0.8 mm of plastic toward the nano): Ø3.4 mm pocket open at the bottom, 9.8 mm deep; Ø2.5 mm bolt hole through the roof |
+| Pillars | 4, on the `Hole_M2` positions, open on the inside: the side wall is the pillar's outer curve (Ø3.4 mm pocket + 1.2 mm wall). The front pair is solid out to the front corners; the middle pair stops at the back of the pocket, short of the nano. Pocket open at the bottom, 9.8 mm deep; Ø2.5 mm bolt hole through the roof |
 | Back wall | 13 mm wide opening, full inside height, for the USB-C plug at any socket height |
 | Front wall | 10 x 6 mm notch around the power switch slider |
 | Top | about 11.8 mm above the PCB, roughly level with the DSA caps |
 
-The pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15, 10 mm) sits loose in each pocket, standing on the main PCB. The pocket is 0.2 mm shorter than the standoff, so the standoff carries the clamp and the walls float 0.2 mm above the PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the roof clamps the cover. Bolt heads sit proud. `scripts/assembly.py` checks the cover against the parts under it.
+The pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15, 10 mm) sits loose in each pocket, standing on the main PCB. The pocket is 0.2 mm shorter than the standoff, so the standoff carries the clamp and the walls float 0.2 mm above the PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the roof clamps the cover. Bolt heads sit proud. The bottom bolt and the standoff carry the clamping force; the top bolt only holds the cover down onto the standoff, which also presses the nano into its socket. The cover is located by the top bolts and the pockets' outer halves. Its back end, around the USB, is held by its own stiffness, as on xiao_256. `scripts/assembly.py` checks the cover and the standoffs against the parts beside them.
 
 Open: `NANO_TOP` in `case.py`. Set it to the measured height of the nano's top above the PCB on its socket to add a rib that presses the nano into the socket; until then the roof is flat at 9.8 mm. This assumes low-profile sockets: standard 8.5 mm female headers put the nano at about 12-13 mm, too tall for a 10 mm standoff.
 

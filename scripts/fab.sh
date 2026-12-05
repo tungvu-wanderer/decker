@@ -6,7 +6,7 @@
 # kicad/fab/decker-gerbers.zip   Gerbers + Excellon drills for JLCPCB (2 layers, Protel extensions)
 # kicad/fab/decker-1to1.pdf      1:1 paper print: copper, silkscreen, fab and drawing layers, holes
 #                                at their real size. Print at 100 % / "actual size"; the board
-#                                outline must measure 221.4 x 76 mm.
+#                                outline must measure 219.55 x 76 mm.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

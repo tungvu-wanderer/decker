@@ -33,30 +33,37 @@ CAP = 18.2                  # DSA 1u at the base
 
 # --- centre column (offsets from the column centre line) ---------------------------------------
 NN_W, NN_L = 18.0, 33.3     # nice!nano board
-NN_CLEAR = 0.3              # nano edge to the cover's inner faces
-POCKET_D = 3.4              # standoff pocket in the cover pillars (standoff Ø3.15)
-PILLAR_INNER = 0.8          # plastic between the pocket and the nano clearance
+NN_CLEAR = 0.3              # nano edge to anything beside it
+STANDOFF_D = 3.15           # brass M2 standoff under each cover pillar
+POCKET_D = 3.4              # standoff pocket in the cover pillars
 COVER_WALL = 1.2
-SCREW_X = NN_W / 2 + NN_CLEAR + PILLAR_INNER + POCKET_D / 2           # 11.8
-COVER_HALF = SCREW_X + POCKET_D / 2 + COVER_WALL                       # 14.7
-INNER_DIODE = 9.0           # inner columns: diode offset from the key centre, toward the column
+# The battery sets the column width: nothing stands beside the nano. The pillars are open on the
+# inside, built into the side walls (the wall is the pillar's outer curve): two at the front
+# corners, two just in front of the nano (as on xiao_256).
+BATTERY_W = 20.0            # 20 x 25 mm LiPo
+BAY_TO_WALL = 0.5           # battery bay side to the cover's inner wall
+COVER_HALF = BATTERY_W / 2 + BAY_TO_WALL + COVER_WALL                  # 11.7
+SCREW_X = COVER_HALF - COVER_WALL - POCKET_D / 2                       # 8.8
+INNER_DIODE = 8.3           # inner columns: diode offset from the key centre, toward the column
+                            # (the diode body clears the 14 mm switch housing by 0.3)
 DIODE_TO_COVER = 1.5        # diode axis to the cover's outer face
-INNER_KEY_X = COVER_HALF + INNER_DIODE + DIODE_TO_COVER                # 25.2, key centre to column centre
+INNER_KEY_X = COVER_HALF + INNER_DIODE + DIODE_TO_COVER                # 21.5, key centre to column centre
 
 # --- along the column, from the back edge ---------------------------------------------------
 NN_INSET = 1.5              # nano's back edge to the PCB's back edge, room for the cover's back wall
-SCREW_Y_BACK = COVER_WALL + POCKET_D / 2 + 0.3
 BOARD_H = ROWS * PITCH
-SCREW_Y_FRONT = BOARD_H - SCREW_Y_BACK
+SCREW_Y_FRONT = BOARD_H - (COVER_WALL + POCKET_D / 2 + 0.3)            # 72.8
+# middle pillars: in front of the nano (it ends at 34.8), clear of the column lanes that run in
+# under row 1 (up to y 35.1)
+SCREW_Y_MID = 37.2
+PILLAR_R = POCKET_D / 2 + COVER_WALL                                   # pillar's outer curve
 # SK12D07VG4: pad row to the slider tip, placed flush with the front edge. xiao_256 has the pad
 # row 5.0 mm from its edge and the slider sticks out ~1 mm, so the tip is ~6.0-6.2 (2.2 body +
 # 4 mm slider); 6.2 keeps it from ever sticking out.
 PWR_SLIDER_TIP = 6.2
 PWR_BODY_BACK = 2.2         # pad row to the body's back face
-BATT_HEADER_X = 7.2         # battery header beside the switch, between its M1 pad and the front-left pillar
 BAY_TO_SWITCH = 0.5         # battery bay end to the switch body's back face
-BAY_TO_WALL = 0.5           # battery bay side to the cover's inner wall
-BAY_HALF = COVER_HALF - COVER_WALL - BAY_TO_WALL                       # 13.0
+BAY_HALF = COVER_HALF - COVER_WALL - BAY_TO_WALL                       # 10.0
 
 # --- diodes (as on xiao_256: upright in the gap beside the switch, cathode toward the front) ----
 DIODE_X = 9.5               # outer columns
@@ -103,7 +110,7 @@ def mount_holes():
         for rows in ((0, 1), (2, 3)):
             pts.append((x, (key_y(rows[0]) + key_y(rows[1])) / 2, "Hole_M2"))
     cx = column_centre()
-    for y in (SCREW_Y_BACK, SCREW_Y_FRONT):
+    for y in (SCREW_Y_MID, SCREW_Y_FRONT):
         pts += [(cx - SCREW_X, y, "Hole_M2"), (cx + SCREW_X, y, "Hole_M2")]
     return pts
 
@@ -146,8 +153,9 @@ def positions():
     pos["U1"] = (cx, NN_INSET + NN_L / 2, 0)
     pwr_y = BOARD_H - PWR_SLIDER_TIP
     pos["SW41"] = (cx, pwr_y, 0)
-    # header pins run along +y, centred on the switch's pad row
-    pos["J1"] = (cx - BATT_HEADER_X, pwr_y - 1.27, 0)
+    # battery header on the centre line between the middle pillars, pins across the column:
+    # pin 1 (+) right, pin 2 (-) left, toward B- / GND
+    pos["J1"] = (cx + 1.27, SCREW_Y_MID, 270)
     return pos
 
 
@@ -222,7 +230,7 @@ def build():
     cx = column_centre()
     # cover footprint and battery bay, for reference while routing
     drawing_rect(board, cx - COVER_HALF, 0, cx + COVER_HALF, BOARD_H, pcbnew.Dwgs_User, "cover")
-    bay_y0 = NN_INSET + NN_L + 0.5
+    bay_y0 = SCREW_Y_MID + PILLAR_R + 0.5
     bay_y1 = BOARD_H - PWR_SLIDER_TIP - PWR_BODY_BACK - BAY_TO_SWITCH
     drawing_rect(board, cx - BAY_HALF, bay_y0, cx + BAY_HALF, bay_y1, pcbnew.Dwgs_User,
                  f"battery {2 * BAY_HALF:g} x {bay_y1 - bay_y0:.1f}")
@@ -241,7 +249,7 @@ def main():
     cx = column_centre()
     print(f"board {board_w():.2f} x {BOARD_H:g} mm, column centre x = {cx:.2f}")
     print(f"inner key centres {2 * INNER_KEY_X:.2f} mm apart (column adds {2 * INNER_KEY_X - PITCH:.2f})")
-    print(f"cover {2 * COVER_HALF:.2f} mm wide, screws at +-{SCREW_X:.2f}, y = {SCREW_Y_BACK:.2f} / {SCREW_Y_FRONT:.2f}")
+    print(f"cover {2 * COVER_HALF:.2f} mm wide, screws at +-{SCREW_X:.2f}, y = {SCREW_Y_MID:.2f} / {SCREW_Y_FRONT:.2f}")
     print(f"cap to cover clearance {INNER_KEY_X - COVER_HALF - CAP / 2:.2f} mm")
 
 

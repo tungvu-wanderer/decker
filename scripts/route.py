@@ -15,10 +15,11 @@ Plan (board frame: x right, y down, y = 0 at the back edge):
   so nothing crosses: in the gap below row 0 the columns turn down to their pins, in the gap below
   row 1 they turn up.
 - Left-half rows: switch to B.Cu at the inner diode's cathode and climb the left corridor to the
-  nano's left pins.
+  nano's left pins. Rows 2 and 3 pass the middle cover pillar on its outside first.
 - Right-half rows: B.Cu up the right corridor, then left under the nano between its pins, and into
   the same left pins from the inside.
-- B+ and GND run under the nano and the battery on F.Cu; VBAT is a short B.Cu link.
+- Power: GND from B- to the battery header (between the middle pillars) on F.Cu; B+ from the
+  nano down the column to the power switch on F.Cu; VBAT from the header to the switch on B.Cu.
 """
 from pathlib import Path
 
@@ -126,7 +127,8 @@ def route(board):
     # --- column exits on F.Cu lanes
     lane0 = [key_y[0] + GAP_LANE0 + i * LANE_PITCH for i in range(3)]   # gap below row 0
     lane1 = [key_y[1] + GAP_LANE0 + i * LANE_PITCH for i in range(3)]   # gap below row 1
-    lx = [nn_left_x - 7.28 + i * CORRIDOR_STEP for i in range(3)]       # left corridor F.Cu: 95.8 ...
+    inner_diode_x = R.pad(dio(0, 4), "1")[0]
+    lx = [inner_diode_x + 1.3 + i * CORRIDOR_STEP for i in range(3)]    # left corridor F.Cu, beside the inner diodes
     rx = [nn_right_x + 1.28 + i * CORRIDOR_STEP for i in range(3)]      # right corridor F.Cu: 119.6 ...
 
     def column(c, lane, turn_x, layer_pin):
@@ -151,16 +153,28 @@ def route(board):
     column(6, lane1[1], rx[1], F)
     column(5, lane1[2], rx[0], F)
 
-    # --- left-half rows: B.Cu from the inner diode's cathode up the left corridor
-    asc = [nn_left_x - 4.88 + i * 1.2 for i in range(4)]    # 98.2, 99.4, 100.6, 101.8
+    # --- the middle cover pillars (Hole_M2 just in front of the nano): rows 2 and 3 pass them on
+    # their outside, between the pillar and the inner diodes, then step in above them
+    cx = (nn_left_x + nn_right_x) / 2
+    holes = [R.pad(fp.GetReference(), "1") for fp in board.GetFootprints()
+             if fp.GetFPID().GetLibItemName() == "Hole_M2"]
+    mid_y = min(y for x, y in holes if abs(x - cx) < 12)
+    ring_top = mid_y - 1.7
+    step_y = {3: ring_top - 0.4, 2: ring_top - 0.4 - LANE_PITCH}
+    pad_r = 0.8                                     # diode pads are 1.6 mm
+    band = pad_r + 0.2 + SIGNAL_W / 2 + 0.05        # track centre to the inner diode's pad centre
+
+    # --- left-half rows: B.Cu from the inner diode's cathode up to the nano's left pins.
+    # Final ascenders, outer to inner: row 0, 1, 2, 3 (row 3 turns into the lowest pin).
+    asc = {0: nn_left_x - 3.53, 1: nn_left_x - 2.88, 2: nn_left_x - 1.88, 3: nn_left_x - 1.23}
     for r in range(ROWS):
         k = R.pad(dio(r, 4), "1")
         target = pin[ROW_PAD[r]]
-        if r == 3:   # dodge the front pillar: climb beside the diodes first, then cross over
-            jog_y = key_y[3] - 6.5
-            pts = [k, (lx[0], k[1]), (lx[0], jog_y), (asc[3], jog_y), (asc[3], target[1]), target]
-        else:
+        if r < 2:
             pts = [k, (asc[r], k[1]), (asc[r], target[1]), target]
+        else:
+            bx = k[0] + band + (LANE_PITCH if r == 3 else 0)
+            pts = [k, (bx, k[1]), (bx, step_y[r]), (asc[r], step_y[r]), (asc[r], target[1]), target]
         R.path(f"/ROW{r}", B, pts)
 
     # --- right-half rows: B.Cu up the right corridor, left under the nano between its pins
@@ -170,20 +184,29 @@ def route(board):
         k = R.pad(dio(r, 5), "1")
         target = pin[ROW_PAD[r]]
         gap = target[1] + 1.27          # between this pin and the next one down
-        R.path(f"/ROW{r}", B, [k, (rasc[r], k[1]), (rasc[r], gap), (jog_x, gap), (jog_x, target[1]), target])
+        tail = [(rasc[r], gap), (jog_x, gap), (jog_x, target[1]), target]
+        if r < 2:
+            pts = [k, (rasc[r], k[1])] + tail
+        else:
+            bx = k[0] - band - (LANE_PITCH if r == 3 else 0)
+            pts = [k, (bx, k[1]), (bx, step_y[r]), (rasc[r], step_y[r])] + tail
+        R.path(f"/ROW{r}", B, pts)
 
-    # --- power
+    # --- power. J1 sits on the centre line between the middle pillars: pin 2 (-) left, pin 1 (+)
+    # right. GND comes down from B- on F.Cu; B+ runs from the nano's B+ down the right of the
+    # column to the power switch on F.Cu; VBAT runs from J1 to the switch's COM on B.Cu.
     bplus = pin["26"]
     sw1 = R.pad("SW41", "1")
-    R.path("/B+", F, [bplus, (sw1[0], bplus[1]), sw1], POWER_W)
+    bx = bplus[0] - 3.1
+    by = sw1[1] - 3.0
+    R.path("/B+", F, [bplus, (bx, bplus[1]), (bx, by), (sw1[0], by), sw1], POWER_W)
     gnd = pin["1"]
     j2 = R.pad("J1", "2")
     gx = nn_left_x + 1.92
     R.path("/GND", F, [gnd, (gx, gnd[1]), (gx, j2[1]), j2], POWER_W)
     j1 = R.pad("J1", "1")
     com = R.pad("SW41", "COM")
-    vy = j1[1] - 1.53
-    R.path("/VBAT", B, [j1, (j1[0] + 1.53, vy), (com[0], vy), com], POWER_W)
+    R.path("/VBAT", B, [j1, (j1[0], com[1] - 1.5), com], POWER_W)
 
 
 def main():

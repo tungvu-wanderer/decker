@@ -88,7 +88,8 @@ def switch():
         text("value", "Gateron_LP3", 0, h + 2.6, "F.Fab"),
         rect(SW_HOUSING, SW_HOUSING, "F.SilkS"),
         rect(SW_HOUSING, SW_HOUSING, "F.Fab", lw=0.1),
-        rect(SW_HOUSING + 0.5, SW_HOUSING + 0.5, "F.CrtYd", lw=0.05),
+        # courtyard at the housing: the inner-column diodes sit 0.3 mm from it
+        rect(SW_HOUSING, SW_HOUSING, "F.CrtYd", lw=0.05),
         rect(SW_CAP, SW_CAP, "Dwgs.User", lw=0.1),
         rect(SW_PITCH, SW_PITCH, "Dwgs.User", lw=0.05),
         npth(0, 0, SW_CENTRE_DRILL),
@@ -102,11 +103,13 @@ def switch():
 def nice_nano():
     y0 = -(len(NN_LEFT) - 1) * NN_PITCH / 2
     body = [
-        text("reference", "REF**", 0, NN_L / 2 + 1.5, "F.SilkS"),
-        text("value", "nice_nano_v2", 0, NN_L / 2 + 3.0, "F.Fab"),
+        text("reference", "REF**", 0, 3.0, "F.SilkS"),     # under the nano, between the pin labels
+        text("value", "nice_nano_v2", 0, 6.0, "F.Fab"),
         rect(NN_W, NN_L, "F.SilkS"),
         rect(NN_W, NN_L, "F.Fab", lw=0.1),
-        rect(NN_W + 0.5, NN_L + 0.5, "F.CrtYd", lw=0.05),
+        # courtyard at the board outline: the nano sits high on its socket, and the cover
+        # standoffs stand 0.3 mm from its edges
+        rect(NN_W, NN_L, "F.CrtYd", lw=0.05),
         rect(9.0, 7.5, "F.Fab", cy=-NN_L / 2 + 3.25, lw=0.1),   # USB-C shell
         text("user", "USB", 0, -NN_L / 2 + 3.5, "F.Fab", 0.8),
     ]
@@ -131,7 +134,7 @@ def m2_hole():
     body = [
         text("reference", "REF**", 0, 3.0, "F.Fab"),
         text("value", "Hole_M2", 0, 4.4, "F.Fab"),
-        f'  (fp_circle (center 0 0) (end {M2_RING / 2 + 0.25:g} 0) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))',
+        f'  (fp_circle (center 0 0) (end {M2_RING / 2 + 0.1:g} 0) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))',
         tht("1", 0, 0, M2_RING, M2_DRILL),
     ]
     return footprint("Hole_M2", "M2 clearance hole, plated, Ø3.4 ring", body,
