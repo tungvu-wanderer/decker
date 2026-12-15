@@ -6,8 +6,8 @@ SW_Gateron_LP3.step   Gateron LP 3.0 switch
 SK12D07VG4.step       power switch (Shou Han datasheet drawing, rev 2, 2020-06-17)
 nice_nano_v2.step     nice!nano v2 on two socket strips
 
-The footprints link these through ${KIPRJMOD}/../kicad-libraries/decker.3dshapes/. The diode and
-the battery header use KiCad's stock models.
+The footprints link these through ${KIPRJMOD}/../kicad-libraries/decker.3dshapes/. The diode uses
+KiCad's stock model; J1 has none (battery leads are soldered into its holes).
 
 Frame: KiCad's 3D model frame, origin at the footprint origin, x right, y up (= -y of the
 footprint), z up from the board's top face, mm.
@@ -51,7 +51,7 @@ NN_T = 1.0                    # [estimate] PCB thickness
 NN_ROW_X, NN_PITCH, NN_PINS = 7.62, 2.54, 13
 SOCKET_H = 3.0                # [estimate] socket strip height, sets the nano's height
 SOCKET_W = 2.54
-USB = (9.0, 7.5, 3.2)         # [estimate] USB-C shell, x, y, z; 0.5 past the board's USB end
+USB = (9.0, 7.5, 4.0)         # USB-C shell, x, y, z; top is 8.0 above the PCB [measured]; 0.5 past the board's USB end
 USB_OVERHANG = 0.5
 
 

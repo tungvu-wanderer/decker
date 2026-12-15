@@ -84,7 +84,7 @@ nice!nano v2 has 2 x 13 pins: a Pro Micro's 2 x 12 plus one more row at the USB 
 | nice!nano | 1.5 mm in from the back edge, USB-C at the back |
 | Battery bay | 20 x 26.5 mm (for a 20 x 25 mm LiPo), from the middle pillars to the power switch, 0.5 mm in from the cover's inner walls |
 | Power switch | SK12D07VG4 at the front edge, slider tip flush with the board edge so nothing catches in a bag (tip taken as 6.2 mm from the pad row: on xiao_256 the pads sit 5.0 mm from the edge and the slider sticks out about 1 mm) |
-| Battery header | J1, on the centre line between the middle pillars, pins across the column (+ right, − left); the battery leads come out of the cell's back end |
+| Battery leads | J1, on the centre line between the middle pillars: two plated holes (1.0 mm drill, 1.7 mm pad, 2.54 mm apart; + right, − left) with no header fitted. Solder the leads straight into them and cut them flush, so nothing stands up into the cover. The footprint keeps its pin-header name and has no 3D model |
 | Diodes | upright beside each switch on the column side, cathode toward the front: 9.5 mm from the key centre, 8.3 mm for the two inner columns (the body clears the 14 mm switch housing by 0.3 mm; the switch courtyard is the housing outline) |
 
 The cover pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15) sits loose in a pocket in each printed pillar, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. The standoff length is the cover's inside height, set by the socket.
@@ -123,7 +123,7 @@ JLCPCB order: 2 layers, 1.6 mm FR-4, 214.0 x 76 mm, HASL (lead-free) or ENIG, an
 
 ### 3D models
 
-Every footprint links a 3D model, so KiCad's 3D viewer and STEP export show the assembled board. The diode and the battery header use KiCad's stock models (`${KICAD10_3DMODEL_DIR}`). The LP3 switch, the power switch and the nano come from `scripts/models.py` and are linked as `${KIPRJMOD}/../kicad-libraries/decker.3dshapes/`, so they work in any clone. The STEP files are committed.
+Every footprint links a 3D model, so KiCad's 3D viewer and STEP export show the assembled board. The diode uses KiCad's stock model (`${KICAD10_3DMODEL_DIR}`). The LP3 switch, the power switch, the nano come from `scripts/models.py` and are linked as `${KIPRJMOD}/../kicad-libraries/decker.3dshapes/`, so they work in any clone. The STEP files are committed.
 
 | Model | Source |
 |---|---|
@@ -147,7 +147,7 @@ Open: measure the LP3's housing height and pin length, and the socket height, an
 
 `uv run python scripts/assembly.py` exports the board from KiCad with every component's 3D model, puts the cover, standoffs and foot bars on it, and writes `assembly/decker.step` for viewing the whole keyboard. It checks:
 
-- the cover against the standoffs, both PCBs and the battery bay (no overlap), and its clearance to every component under it (at least 0.3 mm; the nano's 0.3 mm gap is the tightest, then the inner-column diodes at 0.49 mm)
+- the cover against the standoffs, both PCBs and the battery bay (no overlap), and its clearance to every component under it (at least 0.3 mm, then the inner-column diodes at 0.49 mm; the roof rests on the nano's USB-C, which is 8 mm above the PCB)
 - the spacers against the pin and lead tails between the PCBs
 - the foot bars against the bottom PCB, the M2 bolt heads and anything below the stack (nothing reaches it with the 1 mm spacer)
 
@@ -155,16 +155,16 @@ Open: measure the LP3's housing height and pin length, and the socket height, an
 
 | Value | Result |
 |---|---|
-| Outline | 23.4 x 76 mm, the full length of the centre column, 1.2 mm walls, 2.0 mm roof |
-| Inside height | 9.8 mm, set by the standoff (`STANDOFF_L` = 10 mm) |
-| Pillars | 4, on the `Hole_M2` positions, open on the inside: the side wall is the pillar's outer curve (Ø3.4 mm pocket + 1.2 mm wall). The front pair is solid out to the front corners; the middle pair stops at the back of the pocket, short of the nano. Pocket open at the bottom, 9.8 mm deep; Ø2.5 mm bolt hole through the roof |
+| Outline | 23.4 x 76 mm, the full length of the centre column, 1.2 mm walls, 1.2 mm roof |
+| Inside height | 8.0 mm, set by the standoff (`STANDOFF_L` = 8 mm); 9.2 mm overall |
+| Pillars | 4, on the `Hole_M2` positions, open on the inside: the side wall is the pillar's outer curve (Ø3.4 mm pocket + 1.2 mm wall). The front pair is solid out to the front corners; the middle pair stops at the back of the pocket, short of the nano. Pocket open at the bottom, 8.0 mm deep; Ø2.5 mm bolt hole through the roof |
 | Back wall | 13 mm wide opening, full inside height, for the USB-C plug at any socket height |
 | Front wall | 10 x 6 mm notch around the power switch slider |
 | Top | about 11.8 mm above the PCB, roughly level with the DSA caps |
 
-The pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15, 10 mm) sits loose in each pocket, standing on the main PCB. The pocket is 0.2 mm shorter than the standoff, so the standoff carries the clamp and the walls float 0.2 mm above the PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the roof clamps the cover. Bolt heads sit proud. The bottom bolt and the standoff carry the clamping force; the top bolt only holds the cover down onto the standoff, which also presses the nano into its socket. The cover is located by the top bolts and the pockets' outer halves. Its back end, around the USB, is held by its own stiffness, as on xiao_256. `scripts/assembly.py` checks the cover and the standoffs against the parts beside them.
+The pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15, 8 mm) sits loose in each pocket, standing on the main PCB. The pocket is as deep as the standoff, so the walls stand on the PCB and the roof rests on the standoff. A bolt from below through both PCBs clamps the stack, and a bolt from above through the roof clamps the cover. Bolt heads sit proud. The bottom bolt and the standoff carry the clamping force; the top bolt only holds the cover down onto the standoff, which also holds the roof against the nano's USB-C (measured 8 mm above the PCB, rounded up, so there is no clearance to spare). The cover is located by the top bolts and the pockets' outer halves. Its back end, around the USB, is held by its own stiffness, as on xiao_256. `scripts/assembly.py` checks the cover and the standoffs against the parts beside them.
 
-Open: `NANO_TOP` in `case.py`. Set it to the measured height of the nano's top above the PCB on its socket to add a rib that presses the nano into the socket; until then the roof is flat at 9.8 mm. This assumes low-profile sockets: standard 8.5 mm female headers put the nano at about 12-13 mm, too tall for a 10 mm standoff.
+The nano's USB-C top is 8 mm above the PCB (caliper, rounded up), so the roof rests on it at the standoff height. `NANO_TOP` in `case.py` (press ribs) stays unset. This assumes low-profile sockets: standard 8.5 mm female headers put the nano at about 12-13 mm, too tall for an 8 mm standoff.
 
 ### Foot bars
 
@@ -181,11 +181,11 @@ PLA feet are hard: a layer of thin tape on the contact face protects the MacBook
 
 ### Hardware
 
-- 4 brass M2 female-female round standoffs, Ø3.15 x 10 mm (cover pillars)
+- 4 brass M2 female-female round standoffs, Ø3.15 x 8 mm (cover pillars)
 - 12 M2 spacers, 1 mm thick, about Ø4 (between the PCBs, at every M2 hole)
-- M2 flat-head bolts: 2 per pillar (one from each end), 1 per stack clamp (8), plus nuts for the clamps
+- M2 x 6 mm bolts everywhere (pan or low-profile head, so 6 mm is the shank): 2 per pillar (one from each end), 1 per stack clamp (8), plus thin M2 nuts (about 1.2 mm) for the clamps
 
-The stack is 1.6 + 1.0 + 1.6 = 4.2 mm: main PCB, spacer, bottom PCB. The clamp bolts need to reach through all three plus the nut.
+The stack is 1.6 + 1.0 + 1.6 = 4.2 mm: main PCB, spacer, bottom PCB. The clamp bolts reach through all three plus the thin nut (5.4 mm). The bottom pillar bolts have 1.8 mm in the standoff, the top ones 4.8 mm.
 
 ## Footprints
 

@@ -37,11 +37,11 @@ LABEL_DEPTH = 0.4
 
 # --- cover: brass M2 female-female standoffs, loose in the pillars, one bolt from each end ---
 # (as in the first banime40-case version)
-STANDOFF_L, STANDOFF_D = 10.0, 3.15
+STANDOFF_L, STANDOFF_D = 8.0, 3.15
 POCKET_D = 3.4
-POCKET_H = STANDOFF_L - 0.2    # the standoff carries the clamp; the walls float 0.2 above the PCB
+POCKET_H = STANDOFF_L          # walls and standoff both stand on the PCB; the roof rests on the standoff
 COVER_Z0 = STANDOFF_L - POCKET_H
-ROOF = 2.0                     # solid under the top bolt head
+ROOF = 1.2                     # solid under the top bolt head (same as the walls)
 BOLT_D = 2.5
 WALL = 1.2
 NN_W, NN_L, NN_CLEAR = 18.0, 33.3, 0.3
