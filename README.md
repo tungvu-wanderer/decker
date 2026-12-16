@@ -215,7 +215,11 @@ Result: positions confirmed. The switches seat only in the `+0.3` column, and sn
 
 ## Bench test (bare nice!nano)
 
-The firmware currently ships a test keymap: every matrix position types a different character.
+This needs the test keymap, where every matrix position types a different character, in place of the real one. It is in git history:
+
+```
+git show 5be3f17:zmk/config/boards/shields/decker/decker.keymap > zmk/config/boards/shields/decker/decker.keymap
+```
 
 ```
         C0 C1 C2 C3 C4 | C5 C6 C7 C8 C9
@@ -234,6 +238,10 @@ Touch a column pin to a row pin with a jumper wire; with one pair at a time no d
 | 3 | Optional: all 40 positions | the grid above |
 | 4 | Unplug USB, connect a battery to B+ / B−, pair over Bluetooth | pairs, battery level shows on the Mac, step 2 still works |
 | 5 | Plug USB back in with the battery connected | charging LED on |
+
+## Keymap
+
+`zmk/config/boards/shields/decker/decker.keymap` is the banime40 QMK keymap (`qmk_banime40`, `keymaps/tungvu`) ported to ZMK: the same three layers and hold-tap timing. FN2 also has what the wireless board needs: Bluetooth hosts 1-3 on Z, X, C, USB/Bluetooth output toggle on N, Bluetooth clear on `.`, ZMK Studio unlock on `/`, and the bootloader on Q (there is no reset button).
 
 ## Firmware
 
