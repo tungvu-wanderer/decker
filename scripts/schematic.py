@@ -7,7 +7,7 @@ not wires. UUIDs are derived from the reference designators, so regenerating kee
 links to the schematic.
 
 Matrix: col2row. COLc -> switch -> diode anode, diode cathode -> ROWr.
-Pins follow the README pin table and zmk/config/boards/shields/decker/decker.overlay.
+Pins follow the pin table in zmk/README.md and zmk/config/boards/shields/decker/decker.overlay.
 """
 import uuid
 from pathlib import Path
@@ -17,7 +17,7 @@ SYM_LIB = ROOT / "kicad-libraries" / "decker.kicad_sym"
 SCH = ROOT / "kicad" / "decker.kicad_sch"
 
 ROWS, COLS = 4, 10
-# nice!nano D-number for each row / column (README pin table)
+# nice!nano D-number for each row / column (zmk/README.md pin table)
 ROW_PINS = ["D1", "D0", "D2", "D3"]
 COL_PINS = ["D4", "D5", "D6", "D7", "D8", "D15", "D18", "D19", "D20", "D21"]
 # nice!nano pins, same order and pad numbers as the nice_nano_v2 footprint

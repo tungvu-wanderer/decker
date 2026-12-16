@@ -2,7 +2,7 @@
 #include "decker-layouts.dtsi"
 
 // Pins are nice!nano D-numbers (&pro_micro). D10 and D16 are the NFC pins and stay unused;
-// D9 and D14 are spares. See README "Pinout" for the header positions.
+// D9 and D14 are spares. See zmk/README.md "Pinout" for the header positions.
 
 / {
     chosen {
