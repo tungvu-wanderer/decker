@@ -20,7 +20,7 @@ Fn1 (hold Tab, or the right thumb key):
 ```
  1     2     3     4     5        |   6      7      8      9      0
  ←     ↓     ↑     →     =        |   ⌥←     ⌘←     ⌘→     ⌥→     \
- ▽     ▽     [     ]     -        |   `      '      ▽      ▽      ▽
+ ▽     MClk  [     ]     -        |   `      '      ▽      ▽      ▽
  ▽     ▽     ▽     ▽     Enter    |   Del    ▽      ▽      ▽      ▽
 ```
 
