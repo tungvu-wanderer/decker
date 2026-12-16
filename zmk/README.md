@@ -4,7 +4,7 @@ ZMK v0.3. `config/` holds the `decker` shield and keymap; `build.sh` builds it, 
 
 ## Keymap
 
-`config/boards/shields/decker/decker.keymap` is the banime40 QMK keymap (`qmk_banime40`, `keymaps/tungvu`) ported to ZMK, with the same hold-tap timing (200 ms, permissive hold). `a/b` is tap `a`, hold `b`; `▽` passes through to the base layer.
+`config/boards/shields/decker/decker.keymap` has three layers, with 200 ms hold-taps and permissive hold. `a/b` is tap `a`, hold `b`; `▽` passes through to the base layer.
 
 Base:
 

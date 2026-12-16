@@ -3,14 +3,13 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/outputs.h>
 
-// Ported from the banime40 QMK keymap (qmk_banime40, keymaps/tungvu), plus Bluetooth, output
-// and ZMK Studio keys on the third row of FN2.
+// Three layers; FN2 also has the Bluetooth, output and ZMK Studio keys on its third row.
 
 #define BASE 0
 #define FN1  1
 #define FN2  2
 
-// QMK's TAPPING_TERM 200, QUICK_TAP_TERM 200 and PERMISSIVE_HOLD
+// 200 ms tapping term and quick tap; a key pressed and released inside a hold makes it a hold
 &mt {
     flavor = "balanced";
     tapping-term-ms = <200>;

@@ -29,7 +29,7 @@ KICAD_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 # --- grid ------------------------------------------------------------------------------------
 PITCH = 19.0
 ROWS, COLS_HALF = 4, 5
-CAP = 18.2                  # DSA 1u at the base
+CAP = 18.2                  # assumed 1u cap base, for spacing
 
 # --- centre column (offsets from the column centre line) ---------------------------------------
 NN_W, NN_L = 18.0, 33.3     # nice!nano board
@@ -39,7 +39,7 @@ POCKET_D = 3.4              # standoff pocket in the cover pillars
 COVER_WALL = 1.2
 # The battery sets the column width: nothing stands beside the nano. The pillars are open on the
 # inside, built into the side walls (the wall is the pillar's outer curve): two at the front
-# corners, two just in front of the nano (as on xiao_256).
+# corners, two just in front of the nano.
 BATTERY_W = 20.0            # 20 x 25 mm LiPo
 BAY_TO_WALL = 0.5           # battery bay side to the cover's inner wall
 COVER_HALF = BATTERY_W / 2 + BAY_TO_WALL + COVER_WALL                  # 11.7
@@ -57,15 +57,14 @@ SCREW_Y_FRONT = BOARD_H - (COVER_WALL + POCKET_D / 2 + 0.3)            # 72.8
 # under row 1 (up to y 35.1)
 SCREW_Y_MID = 37.2
 PILLAR_R = POCKET_D / 2 + COVER_WALL                                   # pillar's outer curve
-# SK12D07VG4: pad row to the slider tip, placed flush with the front edge. xiao_256 has the pad
-# row 5.0 mm from its edge and the slider sticks out ~1 mm, so the tip is ~6.0-6.2 (2.2 body +
-# 4 mm slider); 6.2 keeps it from ever sticking out.
+# SK12D07VG4: pad row to the slider tip, placed flush with the front edge. The tip is ~6.0-6.2 mm
+# out (2.2 body + 4 mm slider); 6.2 keeps it from ever sticking out.
 PWR_SLIDER_TIP = 6.2
 PWR_BODY_BACK = 2.2         # pad row to the body's back face
 BAY_TO_SWITCH = 0.5         # battery bay end to the switch body's back face
 BAY_HALF = COVER_HALF - COVER_WALL - BAY_TO_WALL                       # 10.0
 
-# --- diodes (as on xiao_256: upright in the gap beside the switch, cathode toward the front) ----
+# --- diodes (upright in the gap beside the switch, cathode toward the front) ----
 DIODE_X = 9.5               # outer columns
 DIODE_Y = 4.12              # cathode pad below the key centre; anode 7.62 above it
 DIODE_ROT = 90

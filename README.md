@@ -7,7 +7,7 @@ A wireless 40-key ortholinear keyboard that sits on top of a 14" MacBook Pro's o
 - Unibody split, 4 x 10 keys at 19.0 mm pitch: two 5 x 4 halves with a narrow centre column for the controller and battery
 - Gateron low profile 3.0 switches
 - nice!nano v2 running ZMK: Bluetooth and USB, ZMK Studio, power switch
-- 214 x 76 mm, two identical PCBs stacked, the second as the bottom cover, like [xiao_256](https://github.com/tungvu-wanderer/xiao_256)
+- 214 x 76 mm, two identical PCBs stacked, the second as the bottom cover
 - 3D-printed cover and MacBook foot bars
 
 Status: built, with every key, USB and Bluetooth tested. Battery power is not tested yet.
@@ -45,13 +45,11 @@ Status: built, with every key, USB and Bluetooth tested. Battery power is not te
 5. At the 8 holes between the switches, bolt through both boards from below, with a thin nut on top.
 6. At the 4 centre holes, bolt from below into a standoff.
 7. Set the cover over the standoffs and bolt it from above.
-8. Glue the foot bars under the bottom board with CA, under the outermost key columns.
+8. Stick the foot bars under the bottom board with double-sided tape, under the outermost key columns.
 
 | | |
 |---|---|
 | ![Underside with bolts and foot bars](docs/images/underside.jpg) | ![USB end of the cover](docs/images/usb-end.jpg) |
-
-PLA feet are hard: a layer of thin tape on the contact face protects the MacBook.
 
 ## Repository
 

@@ -14,7 +14,7 @@ OUT = Path(__file__).resolve().parent.parent / "kicad-libraries" / "decker.prett
 
 # --- Gateron LP 3.0 (measured: centre post Ø4.6, sticks out 4.0 below the housing; 14 x 14 housing)
 SW_HOUSING = 14.0
-SW_CAP = 18.2           # DSA 1u at the base, for the spacing drawing only
+SW_CAP = 18.2           # assumed 1u cap base, for the spacing drawing only
 SW_PITCH = 19.0
 SW_CENTRE_DRILL = 5.0   # post Ø4.6 + 0.2 per side
 SW_PEG_DRILL = 1.75     # MX side pegs

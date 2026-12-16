@@ -11,15 +11,15 @@ One board design, used twice: the main board carries the parts, and a second bar
 | Centre column | inner key centres 43.0 mm apart (adds 24.0 mm to the grid); its width is set by the battery, nothing stands beside the nano |
 | Cover | 23.4 mm wide (20 mm battery + 0.5 mm gaps + 1.2 mm walls) |
 | M2 holes | all 12 the same `Hole_M2`: 2.2 mm plated, 3.4 mm ring (the standoff base sits on copper, bolt heads overhang onto the mask) |
-| Cover pillars | 4 M2 holes, 8.8 mm either side of the column centre: 2 just in front of the nano (y = 37.2 mm from the back edge, clear of the column traces under row 1), 2 at the front (3.2 mm from the front edge), as on xiao_256 |
+| Cover pillars | 4 M2 holes, 8.8 mm either side of the column centre: 2 just in front of the nano (y = 37.2 mm from the back edge, clear of the column traces under row 1), 2 at the front (3.2 mm from the front edge) |
 | Stack clamps | 4 M2 holes per half, where four switches meet |
 | nice!nano | 1.5 mm in from the back edge, USB-C at the back |
 | Battery bay | 20 x 26.5 mm (for a 20 x 25 mm LiPo), from the middle pillars to the power switch, 0.5 mm in from the cover's inner walls |
-| Power switch | SK12D07VG4 at the front edge, slider tip flush with the board edge so nothing catches in a bag (tip taken as 6.2 mm from the pad row: on xiao_256 the pads sit 5.0 mm from the edge and the slider sticks out about 1 mm) |
+| Power switch | SK12D07VG4 at the front edge, slider tip flush with the board edge so nothing catches in a bag (tip taken as 6.2 mm from the pad row) |
 | Battery leads | J1, on the centre line between the middle pillars: two plated holes (1.0 mm drill, 1.7 mm pad, 2.54 mm apart; + right, − left) with no header fitted. Solder the leads straight into them and cut them flush, so nothing stands up into the cover. The footprint keeps its pin-header name and has no 3D model |
 | Diodes | upright beside each switch on the column side, cathode toward the front: 9.5 mm from the key centre, 8.3 mm for the two inner columns (the body clears the 14 mm switch housing by 0.3 mm; the switch courtyard is the housing outline) |
 
-The cover pillars follow the first banime40-case version: a brass M2 female-female standoff (Ø3.15) sits loose in a pocket in each printed pillar, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. See [case/](../case/README.md#cover).
+In each cover pillar, a brass M2 female-female standoff (Ø3.15) sits loose in a printed pocket, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. See [case/](../case/README.md#cover).
 
 
 ## Routing

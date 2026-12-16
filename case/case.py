@@ -3,7 +3,7 @@
     uv run python case/case.py     # writes case/build/
 
 cover.stl          controller and battery cover, printed roof-down
-foot_bars.stl      two MacBook foot bars, glued under the bottom PCB, printed glue-face-down, feet up
+foot_bars.stl      two MacBook foot bars, taped under the bottom PCB, printed feet up
 coupon_switch.stl  switch-fit coupon (2 x 2 SW_Gateron_LP3 holes, nominal and +HOLE_COMP)
 
 scripts/assembly.py places these parts on the KiCad board and checks them for overlaps.
@@ -36,7 +36,6 @@ LABEL_BAND = 6.0       # strip under the switches for the engraved labels
 LABEL_DEPTH = 0.4
 
 # --- cover: brass M2 female-female standoffs, loose in the pillars, one bolt from each end ---
-# (as in the first banime40-case version)
 STANDOFF_L, STANDOFF_D = 8.0, 3.15
 POCKET_D = 3.4
 POCKET_H = STANDOFF_L          # walls and standoff both stand on the PCB; the roof rests on the standoff
@@ -58,15 +57,15 @@ PWR_NOTCH_W, PWR_NOTCH_H = 10.0, 6.0   # front wall, around the power switch sli
 NANO_TOP = None
 PRESS = 0.2                    # rib interference with the nano
 
-# --- foot bars: MacBook feet from banime40-case (tested on the 14" MBP) ----------------------
+# --- foot bars: MacBook feet (tested on the 14" MBP) ----------------------
 FOOT_SPAN = 74.0       # between the two foot lines, centred front to back
 FOOT_W = 2.0
 FOOT_H = 1.4           # proud of the bar's underside
 FOOT_FILLET = 0.8
-# Each bar is a plain plate glued under the bottom PCB, centred under the outermost key column.
+# Each bar is a plain plate taped under the bottom PCB, centred under the outermost key column.
 # Nothing sticks out under the stack with the spacer, so the bar needs no post holes.
-BAR_W, BAR_T = 14.0, 1.0      # 16 (banime) would reach the nearest stack-clamp bolt head
-FOOT_L = BAR_W         # the full width of the bar (banime: 12 on a 16 bar); the MacBook row gap is continuous
+BAR_W, BAR_T = 14.0, 1.0      # 16 would reach the nearest stack-clamp bolt head
+FOOT_L = BAR_W         # the full width of the bar; the MacBook row gap is continuous
 BAR_R = FOOT_W / 2     # same as the foot's rounded end, which sits centred FOOT_W / 2 from the bar's end
 
 
@@ -182,7 +181,7 @@ def key_centres(fps):
 
 
 def build_foot_bar(w, h, fps, left):
-    """One bar in print orientation: glue face (against the bottom PCB) on the bed at z = 0, feet up."""
+    """One bar in print orientation: tape face (against the bottom PCB) on the bed at z = 0, feet up."""
     keys = key_centres(fps)
     bx = min(x for x, _ in keys) if left else max(x for x, _ in keys)
     plate = box(bx - BAR_W / 2, bx + BAR_W / 2, 0, h, 0, BAR_T).edges("|Z").fillet(BAR_R)
