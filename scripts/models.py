@@ -31,7 +31,8 @@ LP_STEM_TOP = 8.5         # [estimate] stem top above the PCB, unpressed
 LP_POST_D, LP_POST_L = 4.6, 4.0   # [measured] centre post, below the housing
 LP_PEG_D, LP_PEG_L = 1.7, 3.0     # [estimate] MX side pegs
 LP_PEG_X = 5.08
-LP_PIN = (0.6, 1.2, 3.3)          # [estimate] MX pin: x, y, length below the PCB
+LP_PIN = (0.6, 1.2, 3.2)          # MX pin: x, y, length below the housing; no joint on the built board
+                                  # reaches more than 1.6 below the PCB [measured]
 LP_PINS = [(-3.81, 2.54), (2.54, 5.08)]   # footprint pins 1 and 2, y flipped
 
 # --- SK12D07VG4 [datasheet]: body centred on the pin row, slider toward the front edge (-y here)

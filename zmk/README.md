@@ -4,7 +4,7 @@ ZMK v0.3. `config/` holds the `decker` shield and keymap; `build.sh` builds it, 
 
 ## Keymap
 
-`config/boards/shields/decker/decker.keymap` has three layers, with 200 ms hold-taps and permissive hold. `a/b` is tap `a`, hold `b`; `▽` passes through to the base layer.
+`config/boards/shields/decker/decker.keymap` has three layers, with 200 ms hold-taps (`balanced`: a key pressed and released inside the tap decides for the hold). `a/b` is tap `a`, hold `b`; `▽` passes through to the base layer.
 
 Base:
 
@@ -33,7 +33,7 @@ Fn2:
  ▽     ▽     ▽     ▽     ▽        |   ▽        ▽       ▽      ▽      ▽
 ```
 
-There is no reset button: `Boot` (Fn2 + Q) starts the bootloader.
+There is no reset button: `Boot` (Fn2 + Q) starts the bootloader. The keyboard sleeps after 30 minutes idle (`zmk/config/decker.conf`).
 
 ## Flashing
 

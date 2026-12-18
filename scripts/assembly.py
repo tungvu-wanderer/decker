@@ -1,6 +1,8 @@
 """Put the printed parts on the KiCad board, check them for overlaps, and write the assembly.
 
-    uv run python scripts/assembly.py      # writes assembly/decker.step
+    uv run python scripts/assembly.py          # writes assembly/decker.step
+    uv run python scripts/assembly.py --plate  # the printed bottom plate (case/plate.py) instead of
+                                               # the bottom PCB, spacers and foot bars: decker_plate.step
 
 The board comes from KiCad (kicad-cli pcb export step) with every component's 3D model: the
 main PCB with its parts, the bottom PCB as the bare board. The cover, standoffs and foot bars
@@ -27,10 +29,13 @@ import cadquery as cq
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "case"))
 import case  # noqa: E402
+import plate as plate_mod  # noqa: E402
 from models import stable_step  # noqa: E402
 
 PCB = ROOT / "kicad" / "decker.kicad_pcb"
 OUT = ROOT / "assembly" / "decker.step"
+OUT_PLATE = ROOT / "assembly" / "decker_plate.step"
+MIN_PLATE_CLEARANCE = 0.15  # plate to anything below the PCB: the channels are 0.2 deeper than the tallest joint
 KICAD_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 
 MIN_CLEARANCE = 0.3        # cover to components
@@ -71,14 +76,42 @@ def overlap(a, b):
     return a.intersect(b).val().Volume()
 
 
-def main():
+def check_plate(plate, main_pcb, parts, fps):
+    """The plate against the main PCB and everything that hangs below it."""
+    ok = True
+    v = overlap(plate, main_pcb)
+    ok &= v < 1e-3
+    print(f"plate / main PCB               overlap {v:8.3f} mm3")
+    below = [s for s in parts if s.BoundingBox().zmin < -case.PCB_T]
+    pcb_z = -case.PCB_T
+    compound = cq.Compound.makeCompound(below)
+    v = plate.val().intersect(compound).Volume()
+    ok &= v < 1e-3
+    print(f"plate / parts below the PCB    overlap {v:8.3f} mm3   ({len(below)} solids)")
+    gaps = {}
+    for s in below:
+        ref = nearest_ref(fps, s.BoundingBox())
+        gaps[ref] = min(gaps.get(ref, 1e9), plate.val().distance(s))
+    worst = sorted(gaps.items(), key=lambda kv: kv[1])[:4]
+    for ref, d in worst:
+        print(f"plate / {ref:22s} clearance {d:6.2f} mm")
+    good = min(gaps.values()) >= MIN_PLATE_CLEARANCE - 1e-3
+    ok &= good
+    if not good:
+        print(f"plate clearance below {MIN_PLATE_CLEARANCE} mm")
+    bb = plate.val().BoundingBox()
+    print(f"plate lowest point {bb.zmin - pcb_z:.2f} mm below the PCB underside")
+    return ok
+
+
+def main(use_plate=False):
     w, h, fps = case.board_info()
     _, cx, _ = fps["U1"]
     t = case.PCB_T
     bottom = -2 * t - case.SPACER     # underside of the stack
     with tempfile.TemporaryDirectory() as tmp:
         board = kicad_step(tmp, "board").translate((0, h, -t))
-        bare = kicad_step(tmp, "bare", "--board-only").translate((0, h, bottom + t))
+        bare = None if use_plate else kicad_step(tmp, "bare", "--board-only").translate((0, h, bottom + t))
     # the main board's body is the one solid spanning the whole board; the rest are components
     solids = board.solids().vals()
     pcb_main = [s for s in solids if s.BoundingBox().xlen > w - 1][0]
@@ -86,18 +119,21 @@ def main():
     print(f"board {w:.2f} x {h:.2f}, {len(parts)} component solids")
 
     cover = case.build_cover(w, h, fps)
-    bars = [case.installed_foot_bar(case.build_foot_bar(w, h, fps, left)) for left in (True, False)]
+    bars = [] if use_plate else [case.installed_foot_bar(case.build_foot_bar(w, h, fps, left)) for left in (True, False)]
     standoffs = case.union_all(case.cyl(x, y, case.STANDOFF_D / 2, 0, case.STANDOFF_L)
                                for x, y in case.pillars(fps, cx))
     holes = [(x, y) for name, x, y in fps.values() if name.endswith(":Hole_M2")]
     heads = case.union_all(case.cyl(x, y, BOLT_HEAD_D / 2, bottom - BOLT_HEAD_H, bottom) for x, y in holes)
     spacers = case.union_all(case.cyl(x, y, SPACER_D / 2, -t - case.SPACER, -t) for x, y in holes)
+    plate = plate_mod.build_plate(w, h, fps, plate_mod.rotations())[0] if use_plate else None
     main_pcb = cq.Workplane().add(pcb_main)
 
     # --- cover
     ok = True
     for label, other in [("standoffs", standoffs), ("main PCB", main_pcb), ("bottom PCB", bare),
                          ("battery bay", battery_bay(fps))]:
+        if other is None:
+            continue
         v = overlap(cover, other)
         ok &= v < 1e-3
         print(f"cover / {label:22s} overlap {v:8.3f} mm3")
@@ -128,12 +164,16 @@ def main():
         ok &= good
         print(f"standoff / {ref:19s} clearance {d:6.2f} mm{'' if good else f'   < {MIN_CLEARANCE}'}")
 
-    # --- spacers
-    v = sum(spacers.val().intersect(s).Volume() for s in parts)
-    ok &= v < 1e-3
-    print(f"spacers / components           overlap {v:8.3f} mm3")
-    lowest = min(s.BoundingBox().zmin for s in parts)
-    print(f"lowest component point {lowest:.2f} mm, stack underside {bottom:.2f} mm")
+    if use_plate:
+        ok &= check_plate(plate, main_pcb, parts, fps)
+        bars = []
+    else:
+        # --- spacers
+        v = sum(spacers.val().intersect(s).Volume() for s in parts)
+        ok &= v < 1e-3
+        print(f"spacers / components           overlap {v:8.3f} mm3")
+        lowest = min(s.BoundingBox().zmin for s in parts)
+        print(f"lowest component point {lowest:.2f} mm, stack underside {bottom:.2f} mm")
 
     # --- foot bars
     for n, bar in zip(("bar_left", "bar_right"), bars):
@@ -163,17 +203,21 @@ def main():
             print(f"{n} / pin tails          {len(tails)} reach {max(dz for _, dz, _ in tails):.2f} mm into "
                   f"the bar, trim flush: {' '.join(refs)}")
 
-    OUT.parent.mkdir(exist_ok=True)
+    out = OUT_PLATE if use_plate else OUT
+    out.parent.mkdir(exist_ok=True)
     # no colours: OpenCascade writes them in a different order on every run
-    asm = (cq.Assembly().add(board, name="main_pcb").add(bare, name="bottom_pcb")
-           .add(cover, name="cover").add(standoffs, name="standoffs").add(spacers, name="spacers"))
-    for n, bar in zip(("bar_left", "bar_right"), bars):
-        asm.add(bar, name=n)
-    asm.export(str(OUT))
-    stable_step(OUT)
-    print(f"wrote {OUT.relative_to(ROOT)}", "- all checks pass" if ok else "- CHECKS FAILED")
+    asm = cq.Assembly().add(board, name="main_pcb").add(cover, name="cover").add(standoffs, name="standoffs")
+    if use_plate:
+        asm.add(plate, name="plate")
+    else:
+        asm.add(bare, name="bottom_pcb").add(spacers, name="spacers")
+        for n, bar in zip(("bar_left", "bar_right"), bars):
+            asm.add(bar, name=n)
+    asm.export(str(out))
+    stable_step(out)
+    print(f"wrote {out.relative_to(ROOT)}", "- all checks pass" if ok else "- CHECKS FAILED")
     return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(use_plate="--plate" in sys.argv))

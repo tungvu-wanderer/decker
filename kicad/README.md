@@ -1,6 +1,6 @@
 # PCB
 
-One board design, used twice: the main board carries the parts, and a second bare one is the bottom cover. All commands run from the repository root.
+One board carries every part; the printed [bottom plate](../case/README.md#bottom-plate) closes its underside. All commands run from the repository root.
 
 ## Board
 
@@ -19,7 +19,7 @@ One board design, used twice: the main board carries the parts, and a second bar
 | Battery leads | J1, on the centre line between the middle pillars: two plated holes (1.0 mm drill, 1.7 mm pad, 2.54 mm apart; + right, − left) with no header fitted. Solder the leads straight into them and cut them flush, so nothing stands up into the cover. The footprint keeps its pin-header name and has no 3D model |
 | Diodes | upright beside each switch on the column side, cathode toward the front: 9.5 mm from the key centre, 8.3 mm for the two inner columns (the body clears the 14 mm switch housing by 0.3 mm; the switch courtyard is the housing outline) |
 
-In each cover pillar, a brass M2 female-female standoff (Ø3.15) sits loose in a printed pocket, standing on the main PCB. A bolt from below through both PCBs clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. See [case/](../case/README.md#cover).
+In each cover pillar, a brass M2 female-female standoff (Ø3.15) sits loose in a printed pocket, standing on the main PCB. A bolt from below through the plate and the PCB clamps the stack, and a bolt from above through the cover roof clamps the cover; no glue. See [case/](../case/README.md#cover).
 
 
 ## Routing
@@ -51,7 +51,7 @@ Routing under the battery is fine: the traces are under solder mask and the pouc
 | Side pegs | ±5.08, 0 | 1.75 |
 | Pin 1 / pin 2 | -3.81, -2.54 / 2.54, -5.08 | 1.5 |
 
-The centre post sticks out 4.0 mm, more than two stacked 1.6 mm PCBs (3.2 mm), so the 1 mm spacer between the boards (4.2 mm stack) keeps it inside the bottom PCB's hole.
+The centre post sticks out 4.0 mm below the housing, 2.4 mm below the PCB, so the bottom plate has a pocket for it.
 
 `nice_nano_v2`: 2 x 13 pins on 15.24 mm rows, component side up, USB toward the back edge. Pads 1-13 run down the left column, 14-26 up the right.
 
@@ -84,4 +84,4 @@ Every generated file is stable: rerunning a script with nothing changed writes a
 - `kicad/fab/decker-gerbers.zip`: Gerbers and Excellon drills (PTH and NPTH separate) for JLCPCB
 - `kicad/fab/decker-1to1.pdf`: a 1:1 paper print on A4 landscape, with copper, silkscreen, the fab and drawing layers, and holes at their real size. Print at 100 % ("actual size"); the board outline must measure 214.0 x 76 mm.
 
-JLCPCB order: 2 layers, 1.6 mm FR-4, 214.0 x 76 mm, HASL (lead-free) or ENIG, any colour. One keyboard uses two boards (the main board and the bottom cover), so the minimum order of 5 builds two keyboards.
+JLCPCB order: 2 layers, 1.6 mm FR-4, 214.0 x 76 mm, HASL (lead-free) or ENIG, any colour. One keyboard uses one board, so the minimum order of 5 leaves four spare.
