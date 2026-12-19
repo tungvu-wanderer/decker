@@ -129,7 +129,7 @@ def nice_nano():
 
 def m2_hole():
     """Plated M2 clearance hole with a slim ring, for every M2 hole on the board: the stack clamps
-    and the cover pillars. The ring matches the standoff's Ø3.15 base, which sits on copper; bolt
+    and the cover pillars. A cover pillar's ledge and a thin nut sit on the ring; bolt
     heads (Ø3.7-4.15) overhang it slightly onto the solder mask."""
     body = [
         text("reference", "REF**", 0, 3.0, "F.Fab"),

@@ -34,8 +34,8 @@ CAP = 18.2                  # assumed 1u cap base, for spacing
 # --- centre column (offsets from the column centre line) ---------------------------------------
 NN_W, NN_L = 18.0, 33.3     # nice!nano board
 NN_CLEAR = 0.3              # nano edge to anything beside it
-STANDOFF_D = 3.15           # brass M2 standoff under each cover pillar
-POCKET_D = 3.4              # standoff pocket in the cover pillars
+STANDOFF_D = 3.15           # sets the M2 hole's copper ring (the cover pillar's ledge sits on it)
+POCKET_D = 3.4              # pillar width that places the cover pillar holes (see case/case.py)
 COVER_WALL = 1.2
 # The battery sets the column width: nothing stands beside the nano. The pillars are open on the
 # inside, built into the side walls (the wall is the pillar's outer curve): two at the front

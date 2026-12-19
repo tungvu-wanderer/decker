@@ -5,12 +5,12 @@
                                                # the bottom PCB, spacers and foot bars: decker_plate.step
 
 The board comes from KiCad (kicad-cli pcb export step) with every component's 3D model: the
-main PCB with its parts, the bottom PCB as the bare board. The cover, standoffs and foot bars
+main PCB with its parts, the bottom PCB as the bare board. The cover, its nuts and foot bars
 come from case/case.py. decker.step is for viewing the whole keyboard; nothing in it is printed.
 
 Checks:
-- standoffs: clearance to the parts beside them (open pillars: no plastic between)
-- cover: overlap with the standoffs, both PCBs and the battery bay, and its clearance to every
+- nuts: clearance to the parts beside them (the slots are open at the back)
+- cover: overlap with the nuts, both PCBs and the battery bay, and its clearance to every
   component under it (flagged below MIN_CLEARANCE)
 - spacers: overlap with the pin and lead tails between the PCBs
 - foot bars: overlap with the bottom PCB, the M2 bolt heads and anything sticking out below the
@@ -39,6 +39,7 @@ MIN_PLATE_CLEARANCE = 0.15  # plate to anything below the PCB: the channels are 
 KICAD_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 
 MIN_CLEARANCE = 0.3        # cover to components
+MIN_NUT_CLEARANCE = 0.2    # a nut to components: at the middle pillars its corner is 0.23 mm from the nano's socket
 TAIL_W = 2.0               # an overlap narrower than this is a pin or lead tail, trimmed flush
 BOLT_HEAD_D, BOLT_HEAD_H = 4.15, 0.9    # M2 flat head under the bottom PCB
 SPACER_D = 4.0             # M2 spacer between the PCBs at every M2 hole, case.SPACER long
@@ -66,10 +67,10 @@ def battery_bay(fps):
     _, _, sy = fps["SW41"]
     h = case.board_info()[1]
     mid_y = min((y for _, y in case.pillars(fps, cx) if 6 < y < h - 6))   # case frame: y up
-    zi = case.COVER_Z0 + case.POCKET_H
+    zi = case.COVER_Z0 + case.INSIDE_H
     half = case.COVER_HALF - case.WALL - BATTERY_GAP
     return case.box(cx - half, cx + half, sy + 2.2 + BATTERY_GAP,
-                    mid_y - case.POCKET_D / 2 - case.WALL - BATTERY_GAP, 0, zi)
+                    mid_y - case.SLOT_L / 2 - case.PILLAR_WALL - BATTERY_GAP, 0, zi)
 
 
 def overlap(a, b):
@@ -120,8 +121,7 @@ def main(use_plate=False):
 
     cover = case.build_cover(w, h, fps)
     bars = [] if use_plate else [case.installed_foot_bar(case.build_foot_bar(w, h, fps, left)) for left in (True, False)]
-    standoffs = case.union_all(case.cyl(x, y, case.STANDOFF_D / 2, 0, case.STANDOFF_L)
-                               for x, y in case.pillars(fps, cx))
+    nuts = case.union_all(case.nut(x, y) for x, y in case.pillars(fps, cx))
     holes = [(x, y) for name, x, y in fps.values() if name.endswith(":Hole_M2")]
     heads = case.union_all(case.cyl(x, y, BOLT_HEAD_D / 2, bottom - BOLT_HEAD_H, bottom) for x, y in holes)
     spacers = case.union_all(case.cyl(x, y, SPACER_D / 2, -t - case.SPACER, -t) for x, y in holes)
@@ -130,7 +130,7 @@ def main(use_plate=False):
 
     # --- cover
     ok = True
-    for label, other in [("standoffs", standoffs), ("main PCB", main_pcb), ("bottom PCB", bare),
+    for label, other in [("nuts", nuts), ("main PCB", main_pcb), ("bottom PCB", bare),
                          ("battery bay", battery_bay(fps))]:
         if other is None:
             continue
@@ -149,9 +149,9 @@ def main(use_plate=False):
         ok &= good
         print(f"cover / {ref:22s} clearance {d:6.2f} mm{'' if good else f'   < {need}'}")
 
-    # --- standoffs: no plastic on the inside of the pillars, so check them directly
+    # --- nuts: the slots are open at the back, so check the nuts against the parts directly
     gaps = {}
-    for sd in standoffs.solids().vals():
+    for sd in nuts.solids().vals():
         sb = sd.BoundingBox()
         for s in parts:
             pb = s.BoundingBox()
@@ -159,10 +159,9 @@ def main(use_plate=False):
                 ref = nearest_ref(fps, pb)
                 gaps[ref] = min(gaps.get(ref, 1e9), sd.distance(s))
     for ref, d in sorted(gaps.items(), key=lambda kv: kv[1]):
-        need = 0.0 if ref == "U1" else MIN_CLEARANCE   # the roof rests on the USB-C by design
-        good = d >= need - 1e-3
+        good = d >= MIN_NUT_CLEARANCE - 1e-3
         ok &= good
-        print(f"standoff / {ref:19s} clearance {d:6.2f} mm{'' if good else f'   < {MIN_CLEARANCE}'}")
+        print(f"nut / {ref:23s} clearance {d:6.2f} mm{'' if good else f'   < {MIN_NUT_CLEARANCE}'}")
 
     if use_plate:
         ok &= check_plate(plate, main_pcb, parts, fps)
@@ -206,7 +205,7 @@ def main(use_plate=False):
     out = OUT_PLATE if use_plate else OUT
     out.parent.mkdir(exist_ok=True)
     # no colours: OpenCascade writes them in a different order on every run
-    asm = cq.Assembly().add(board, name="main_pcb").add(cover, name="cover").add(standoffs, name="standoffs")
+    asm = cq.Assembly().add(board, name="main_pcb").add(cover, name="cover").add(nuts, name="nuts")
     if use_plate:
         asm.add(plate, name="plate")
     else:

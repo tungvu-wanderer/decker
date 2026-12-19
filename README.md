@@ -10,11 +10,9 @@ A wireless 40-key ortholinear keyboard that sits on top of a 14" MacBook Pro's o
 - 214 x 76 mm, one PCB; the feet end 5.0 mm below the PCB's underside
 - 3D-printed cover and bottom plate; the plate's feet rest on the MacBook's key rows
 
-Status: built, with every key, USB and Bluetooth tested. Battery power is not tested yet.
+Status: built and in use on battery, with every key, USB, Bluetooth and charging tested.
 
-| | |
-|---|---|
-| ![Side view over the MacBook keys](docs/images/side.jpg) | ![Side view without the cover](docs/images/side-no-cover.jpg) |
+![Side view over the MacBook keys](docs/images/side.jpg)
 
 ## Parts
 
@@ -29,10 +27,9 @@ Status: built, with every key, USB and Bluetooth tested. Battery power is not te
 | 40 | Keycap: [Cherry MX low profile](https://www.printables.com/model/109679-cherry-mx-low-profile-keycap), with [homing-groove remixes](https://www.printables.com/model/1951619-low-profile-keycap-with-homing-groove-cherry-mx-lp) where wanted |
 | 1 | Bottom plate, `case/build/plate.stl` ([print notes](case/README.md#bottom-plate)) |
 | 1 | Cover, `case/build/cover.stl` |
-| 4 | Brass M2 female-female round standoff, Ø3.15 x 8 mm |
-| 12 | M2 x 8 mm countersunk bolt, for the plate |
-| 4 | M2 x 6 mm bolt, pan or low-profile head, for the cover |
-| 8 | Thin M2 nut, about 1.2 mm |
+| 8 | M2 x 6 mm flat-head bolt (head Ø4.0 x 1.0 mm), for the 8 holes between the switches |
+| 4 | M2 x 8 mm flat-head bolt, same head, for the 4 cover pillars |
+| 12 | Thin M2 nut, 1.2 mm (8 on the PCB between the switches, 4 in the cover's pillars) |
 
 ## Build
 
@@ -42,9 +39,9 @@ Status: built, with every key, USB and Bluetooth tested. Battery power is not te
 2. Solder the battery leads straight into J1's two holes (+ right, − left) and cut them flush on top.
 3. [Flash the firmware](zmk/README.md#flashing) and check every key.
 4. Lay the plate on the underside of the board, pockets against the PCB, feet facing out.
-5. At the 8 holes between the switches, bolt from the plate's side with a countersunk bolt, and put a thin nut on top.
-6. At the 4 centre holes, bolt from the plate's side into a brass standoff.
-7. Set the cover over the standoffs and bolt it from above.
+5. With the cover upside down, slide a thin nut into each of its 4 pillar slots, from the end nearest the USB opening.
+6. At the 8 holes between the switches, bolt from the plate's side with the 6 mm bolts, and a thin nut on top.
+7. Set the cover on the board and, from the plate's side, bolt the 4 centre holes up into the cover's nuts with the 8 mm bolts. No screw heads show on top.
 
 ![Underside](docs/images/underside.jpg)
 

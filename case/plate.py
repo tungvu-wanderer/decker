@@ -43,9 +43,8 @@ CEILING = 1.0                  # solid over every pocket
 PLATE_T = DEPTH + CEILING      # 3.6
 CORNER_R = 1.6                 # the board's corner radius
 BOLT_HOLE_D = 2.6              # M2, loose
-SEAT_D, SEAT_STRAIGHT = 4.2, 0.4   # countersink for an M2 flat head (Ø3.7, 0.45 rim): straight, then a 90 degree
-                                   # cone. Drawn for a head 0.2 mm below the face; an earlier 1.0 mm straight
-                                   # part came out 0.8 drawn, 1.0 measured, so expect 0.4
+SEAT_D, SEAT_DEPTH = 4.4, 1.0      # counterbore for an M2 flat head (Ø4.0 x 1.0, Phillips): the head ends flush,
+                                   # and the printed hole comes out about 0.3 mm small
 MIN_GAP = 0.8                  # a wall thinner than this between two pockets is filled in
 END_MARGIN = 0.1               # at the ends of the nano slots, next to the middle pillars' seats
 
@@ -176,14 +175,9 @@ Z_LAP = -PCB_T - PLATE_T          # the face towards the MacBook
 
 
 def seat(x, y):
-    """Bolt hole with a recess in the laptop face: straight, then a 90 degree cone."""
-    r0, r1 = SEAT_D / 2, BOLT_HOLE_D / 2
-    cone_h = r0 - r1
+    """Bolt hole with a counterbore in the laptop face."""
     z = Z_LAP - 0.1
-    straight = cyl(x, y, r0, z, Z_LAP + SEAT_STRAIGHT)
-    cone = cq.Workplane("XY").add(cq.Solid.makeCone(
-        r0, r1, cone_h, cq.Vector(x, y, Z_LAP + SEAT_STRAIGHT), cq.Vector(0, 0, 1)))
-    return union_all([straight, cone, cyl(x, y, r1, Z_LAP - 0.1, Z_PCB + 0.1)])
+    return union_all([cyl(x, y, SEAT_D / 2, z, Z_LAP + SEAT_DEPTH), cyl(x, y, BOLT_HOLE_D / 2, z, Z_PCB + 0.1)])
 
 
 def foot_down(x, y):
@@ -289,10 +283,11 @@ def main():
     print(f"       contact with the PCB {contact:.0f} mm2 = {100 * contact / (w * h):.0f} % of the board; "
           f"vol {v.Volume() / 1000:.1f} cm3, valid {v.isValid()}")
     w_min = walls(pockets, holes)
-    seat_depth = SEAT_STRAIGHT + (SEAT_D - BOLT_HOLE_D) / 2
+    seat_depth = SEAT_DEPTH
     room = PLATE_T - seat_depth - DEPTH
     print(f"       bolt seat {seat_depth:.1f} mm + pocket depth {DEPTH:.1f} mm "
-          + (f"leave {room:.1f} mm of plate between them" if room > 0 else f"overlap in depth by {-room:.1f} mm")
+          + (f"leave {room:.1f} mm of plate between them" if room > 1e-6 else
+             "meet exactly" if room > -1e-6 else f"overlap in depth by {-room:.1f} mm")
           + "; nearest in plan: "
           + ", ".join(f"{d:.2f} at ({x:.0f},{y:.0f})" for d, x, y in w_min[:3]))
     pieces = islands(w, h, pockets)

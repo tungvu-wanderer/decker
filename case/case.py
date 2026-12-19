@@ -14,6 +14,7 @@ kicad/decker.kicad_pcb, so the parts follow the PCB.
 Frame: typing view, x right, y up, origin at the PCB's front-left corner, z up from the main PCB's
 top face (the bottom PCB is below z = -PCB_T - SPACER).
 """
+import math
 import re
 from pathlib import Path
 
@@ -35,13 +36,20 @@ HOLE_COMP = 0.3        # added to every hole diameter in the right column
 LABEL_BAND = 6.0       # strip under the switches for the engraved labels
 LABEL_DEPTH = 0.4
 
-# --- cover: brass M2 female-female standoffs, loose in the pillars, one bolt from each end ---
-STANDOFF_L, STANDOFF_D = 8.0, 3.15
-POCKET_D = 3.4
-POCKET_H = STANDOFF_L          # walls and standoff both stand on the PCB; the roof rests on the standoff
-COVER_Z0 = STANDOFF_L - POCKET_H
-ROOF = 1.2                     # solid under the top bolt head (same as the walls)
-BOLT_D = 2.5
+# --- cover: each pillar holds a thin M2 nut in a slot, the bolt comes up from the bottom plate ---
+INSIDE_H = 8.0                 # the nano's USB-C top is 8 mm above the PCB and the roof rests on it
+COVER_Z0 = 0.0                 # the walls and pillars stand on the PCB
+ROOF = 1.2
+BOLT_D = 2.5                   # the ledge's square hole and the blind bore above the nut
+NUT_AF, NUT_T = 4.0, 1.2       # thin M2 nut: across flats, thickness
+LEDGE = 1.4                    # plastic between the nut and the PCB: the nut pulls the pillar down through it
+SLOT_H = NUT_T + 0.2
+SLOT_W = NUT_AF + 0.2          # between the side walls: the nut's flats; the printed hole comes out about 0.3 smaller
+SLOT_L = 4.85                  # along the slot, to the closed end: the nut's corners (4.62) plus the squish
+BORE_TOP = 4.4                 # blind bore above the nut for the bolt tip (M2 x 8: about 3.8 above the PCB)
+SLOT_OPEN = NUT_AF / 2 + 0.1    # from the bolt to the slot's open end (the nut's corner pokes out 0.2 mm)
+SLIT_H = 0.2                   # the ledge's first layer over the nut slot: a slit across the whole slot
+PILLAR_WALL = 0.8              # plastic around the slot: both side walls and the closed end
 WALL = 1.2
 NN_W, NN_L, NN_CLEAR = 18.0, 33.3, 0.3
 # The battery sets the width (nothing stands beside the nano). Open pillars, two at the front
@@ -135,37 +143,56 @@ def pillars(fps, cx):
             if name.endswith(":Hole_M2") and abs(x - cx) < COVER_HALF]
 
 
+def nut(x, y):
+    """A thin M2 nut seated on the ledge, corners towards +-y (flats against the slot's side walls)."""
+    r = NUT_AF / 2 / math.cos(math.radians(30))
+    pts = [(x + r * math.cos(math.radians(90 + 60 * k)), y + r * math.sin(math.radians(90 + 60 * k)))
+           for k in range(6)]
+    return cq.Workplane("XY").workplane(offset=LEDGE).polyline(pts).close().extrude(NUT_T)
+
+
 def build_cover(w, h, fps):
-    _, cx, _ = fps["U1"]
+    _, cx, ny = fps["U1"]
     pts = pillars(fps, cx)
     assert len(pts) == 4, pts
-    z0, zi, zt = COVER_Z0, COVER_Z0 + POCKET_H, COVER_Z0 + POCKET_H + ROOF
+    zi = COVER_Z0 + INSIDE_H
+    zt = zi + ROOF
     x0, x1 = cx - COVER_HALF, cx + COVER_HALF
-    outer = box(x0, x1, 0, h, z0, zt).edges("|Z").fillet(COVER_R)
-    cavity = box(x0 + WALL, x1 - WALL, WALL, h - WALL, z0 - 0.1, zi)
-    # each pillar: the outer half of a cylinder around the pocket (none on the inside), merging
-    # into the side wall; a pillar at an end of the cover is also solid out to its corner
-    def pillar(x, y):
-        xo = x0 if x < cx else x1
-        r = POCKET_D / 2 + WALL
-        half = cyl(x, y, r, z0, zi).intersect(box(min(x, xo), max(x, xo), y - r, y + r, z0, zi))
-        end = 0 if y < h / 2 else h
-        if abs(y - end) > 2 * r:
-            # a middle pillar, with the nano right behind it: stop at the back of the pocket
-            return half.intersect(box(x0, x1, y - r, y + POCKET_D / 2, z0, zi))
-        return half.union(box(min(x, xo), max(x, xo), min(y, end), max(y, end), z0, zi))
-    posts = union_all(pillar(x, y) for x, y in pts)
-    body = outer.cut(cavity).union(posts.intersect(outer))
+    limit = ny - NN_L / 2 - NN_CLEAR        # the middle pillars stop here, in front of the nano
+    outer = box(x0, x1, 0, h, COVER_Z0, zt).edges("|Z").fillet(COVER_R)
+    cavity = box(x0 + WALL, x1 - WALL, WALL, h - WALL, COVER_Z0 - 0.1, zi)
+    half = SLOT_W / 2 + PILLAR_WALL          # 2.9: the block's outer face is the cover's side wall
+    blocks, slots = [], []
     for x, y in pts:
-        body = body.cut(cyl(x, y, POCKET_D / 2, z0 - 0.1, zi)).cut(cyl(x, y, BOLT_D / 2, zi - 0.1, zt + 0.1))
+        # the same block and slot at all four pillars (the front pair's block meets the front wall);
+        # the slot opens at y + SLOT_OPEN, which is as far as the middle pair can go in front of the nano
+        ya, yb = y - SLOT_L / 2 - PILLAR_WALL, y + SLOT_OPEN
+        assert yb <= limit + 1e-6 or y < 10, (y, yb, limit)
+        blocks.append(box(x - half, x + half, max(ya, 0), yb, COVER_Z0, zi))
+        # walls on three sides; the slot opens at the back (+y), so the nut slides in along y
+        # with the cover upside down, flats against the side walls
+        slots.append(box(x - SLOT_W / 2, x + SLOT_W / 2, y - SLOT_L / 2, yb + 0.1,
+                         COVER_Z0 + LEDGE, COVER_Z0 + LEDGE + SLOT_H))
+    body = outer.cut(cavity).union(union_all(blocks).intersect(outer))
+    for sl in slots:
+        body = body.cut(sl)
+    for x, y in pts:
+        # the ledge's hole is a bridge when printed roof-down, over the empty nut slot. Its first layer is a
+        # slit across the whole slot, wall to wall, so the plastic either side bridges between the walls;
+        # the next layer closes it down to the square (straight edges, nothing round to curl). The bore
+        # above the nut is printed first, so it stays round
+        half = BOLT_D / 2
+        body = body.cut(box(x - half, x + half, y - half, y + half, COVER_Z0 - 0.1, COVER_Z0 + LEDGE - SLIT_H))
+        body = body.cut(box(x - SLOT_W / 2, x + SLOT_W / 2, y - half, y + half,
+                            COVER_Z0 + LEDGE - SLIT_H, COVER_Z0 + LEDGE + 0.1))
+        body = body.cut(cyl(x, y, BOLT_D / 2, COVER_Z0 + LEDGE + SLOT_H - 0.1, BORE_TOP))
     # back wall (y = h): USB-C opening, full inside height
-    body = body.cut(box(cx - USB_NOTCH_W / 2, cx + USB_NOTCH_W / 2, h - WALL - 0.1, h + 0.1, z0 - 0.1, zi))
+    body = body.cut(box(cx - USB_NOTCH_W / 2, cx + USB_NOTCH_W / 2, h - WALL - 0.1, h + 0.1, COVER_Z0 - 0.1, zi))
     # front wall (y = 0): power switch slider
     _, sx, _ = fps["SW41"]
-    body = body.cut(box(sx - PWR_NOTCH_W / 2, sx + PWR_NOTCH_W / 2, -0.1, WALL + 0.1, z0 - 0.1, PWR_NOTCH_H))
+    body = body.cut(box(sx - PWR_NOTCH_W / 2, sx + PWR_NOTCH_W / 2, -0.1, WALL + 0.1, COVER_Z0 - 0.1, PWR_NOTCH_H))
     if NANO_TOP is not None and NANO_TOP - PRESS < zi:
-        _, nx, ny = fps["U1"]
-        rib = box(nx - 9.0, nx + 9.0, ny - 1.0, ny + 1.0, NANO_TOP - PRESS, zi + 0.1)
+        rib = box(cx - 9.0, cx + 9.0, ny - 1.0, ny + 1.0, NANO_TOP - PRESS, zi + 0.1)
         body = body.union(rib)
     return body
 
@@ -217,7 +244,7 @@ def main():
 
     cover = build_cover(w, h, fps)
     report("cover", cover)
-    zt = COVER_Z0 + POCKET_H + ROOF
+    zt = COVER_Z0 + INSIDE_H + ROOF
     export(cover.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, h, zt)), "cover.stl")
 
     bars = [build_foot_bar(w, h, fps, left) for left in (True, False)]
